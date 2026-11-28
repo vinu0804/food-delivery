@@ -18,4 +18,6 @@ USER 10001
 
 EXPOSE 8080
 
-CMD ["gunicorn", "--bind", "0.0.0.0:8080", "--workers", "2", "--threads", "4", "--worker-tmp-dir", "/dev/shm", "--access-logfile", "-", "app:app"]
+# --preload: the app is loaded once and shared by both workers, so they all use the same
+# session-signing key (otherwise a sign-in made by one worker is rejected by the other)
+CMD ["gunicorn", "--preload", "--bind", "0.0.0.0:8080", "--workers", "2", "--threads", "4", "--worker-tmp-dir", "/dev/shm", "--access-logfile", "-", "app:app"]

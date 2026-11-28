@@ -42,6 +42,14 @@ spec:
             - configMapRef:
                 name: food-delivery-config
           env:
+            # Signs the sign-in cookie. From the Secret "frontend-session" when it exists, so sign-ins
+            # survive restarts and work across pods; created by scripts/setup-session-secret.sh (not in Git).
+            - name: SECRET_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: frontend-session
+                  key: secret-key
+                  optional: true
             - name: POD_NAME
               valueFrom:
                 fieldRef:

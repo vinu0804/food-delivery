@@ -230,6 +230,11 @@ Promote          ->  Actions tab -> "Promote to acc / prod" -> opens a PR -> you
    ./scripts/setup-ghcr-pull.sh
    ```
    which stores a read-only pull secret (`ghcr-pull`) in the dev, acc and prod namespaces.
+3. **Give the frontend a stable sign-in key:**
+   ```bash
+   ./scripts/setup-session-secret.sh
+   ```
+   This stores a random key in the Secret `frontend-session` in each namespace (never in Git), so sign-ins survive restarts and work across pods. `--rotate` makes a new key and signs everyone out.
 
 ### Day-to-day
 - **Code change:** commit and push. About 5 minutes later dev runs the new images (Actions builds, then Argo CD syncs).

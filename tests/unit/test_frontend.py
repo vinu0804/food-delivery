@@ -68,3 +68,20 @@ def test_acc_is_open_with_normal_design(acc):
     assert 'id="countdown"' not in page
     assert "Hot food at your door" in page
     assert acc.get("/config.json").json == {"environment": "acc", "theme": "default"}
+
+
+# ---- sign-in must work whichever worker process or pod answers ----
+def test_sign_in_works_across_workers_with_a_shared_key(load_service):
+    worker_a = load_service("frontend", APP_ENV="dev", LOGIN_REQUIRED="true", SECRET_KEY="shared-test-key").app
+    worker_b = load_service("frontend", APP_ENV="dev", LOGIN_REQUIRED="true", SECRET_KEY="shared-test-key").app
+    a = worker_a.test_client()
+    sign_in(a)
+    b = worker_b.test_client()
+    b.set_cookie("session", a.get_cookie("session").value, domain="localhost")
+    assert b.get("/").status_code == 200
+
+
+def test_frontend_image_loads_the_app_once_for_all_workers():
+    from conftest import ROOT
+    cmd = [line for line in (ROOT / "services/frontend/Dockerfile").read_text().splitlines() if line.startswith("CMD")]
+    assert cmd and "--preload" in cmd[0], "gunicorn must use --preload so all workers share one session key"

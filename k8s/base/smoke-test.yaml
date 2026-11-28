@@ -47,7 +47,7 @@ spec:
           command: ["python3", "-c"]
           args:
             - |
-              import json, os, sys, time, urllib.error, urllib.request
+              import http.cookiejar, json, os, sys, time, urllib.error, urllib.parse, urllib.request
 
               env = os.environ["APP_ENV"]
               login_required = os.environ.get("LOGIN_REQUIRED", "false") == "true"
@@ -56,11 +56,14 @@ spec:
               class NoRedirect(urllib.request.HTTPRedirectHandler):
                   def redirect_request(self, *args, **kwargs):
                       return None
-              opener = urllib.request.build_opener(NoRedirect)
+              opener = urllib.request.build_opener(NoRedirect, urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
 
-              def call(address, payload=None):
-                  data = json.dumps(payload).encode() if payload is not None else None
-                  req = urllib.request.Request(address, data=data, headers={"Content-Type": "application/json"})
+              def call(address, payload=None, form=None):
+                  if form is not None:
+                      data, ctype = urllib.parse.urlencode(form).encode(), "application/x-www-form-urlencoded"
+                  else:
+                      data, ctype = (json.dumps(payload).encode() if payload is not None else None), "application/json"
+                  req = urllib.request.Request(address, data=data, headers={"Content-Type": ctype})
                   try:
                       with opener.open(req, timeout=5) as r:
                           return r.status, r.read().decode()
@@ -98,6 +101,14 @@ spec:
               status, _ = call(url("frontend", "/"))
               expected = 302 if login_required else 200
               check("frontend serves the store" + (" (sign-in first)" if login_required else ""), status == expected, f"HTTP {status}")
+
+              if login_required:
+                  # Sign in, then make several requests: every one must stay signed in, whichever
+                  # worker process or pod answers it.
+                  status, _ = call(url("frontend", "/login"), form={"name": "Smoke Test", "phone": "9876543210"})
+                  check("sign-in is accepted", status == 302, f"HTTP {status}")
+                  codes = [call(url("frontend", "/"))[0] for _ in range(8)]
+                  check("sign-in is remembered on every request", all(c == 200 for c in codes), f"responses: {codes}")
 
               passed = sum(results)
               print(f"{passed}/{len(results)} checks passed", flush=True)
