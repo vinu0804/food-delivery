@@ -35,6 +35,10 @@ def _validate(payload):
         qty = item.get("quantity", 1)
         if not isinstance(qty, int) or not 1 <= qty <= 50:
             return "'quantity' must be an integer between 1 and 50"
+    if "gift_wrap" in payload and not isinstance(payload["gift_wrap"], bool):
+        return "'gift_wrap' must be true or false"
+    if len(str(payload.get("gift_message", ""))) > 140:
+        return "'gift_message' can be at most 140 characters"
     return None
 
 
@@ -52,6 +56,8 @@ def create_order():
         "items": [{"id": i["id"], "quantity": i.get("quantity", 1)} for i in payload["items"]],
         "customer": str(payload.get("customer", "guest"))[:80],
         "address": str(payload.get("address", ""))[:200],
+        "gift_wrap": bool(payload.get("gift_wrap", False)),
+        "gift_message": str(payload.get("gift_message", "")).strip()[:140] if payload.get("gift_wrap") else "",
         "created_at": now.isoformat(),
         "estimated_delivery": (now + timedelta(minutes=35)).isoformat(),
         "environment": APP_ENV,

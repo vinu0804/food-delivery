@@ -251,6 +251,27 @@
     .festive-note { display: none; }
     [data-theme="christmas"] .festive-note { display: block; background: #C8102E; color: #FFFFFF; text-align: center; font-size: 14.5px; font-weight: 600; padding: 9px 16px; }
 
+    /* ---------- Christmas features: countdown, feast combos, gift wrap ---------- */
+    .countdown { display: flex; gap: 10px; margin: 0 0 26px; }
+    .countdown[hidden] { display: none; }
+    .cd-unit { min-width: 76px; padding: 10px 12px 8px; text-align: center; border-radius: 14px;
+      background: rgba(255, 231, 163, .1); border: 1px solid rgba(255, 231, 163, .28); backdrop-filter: blur(6px); }
+    .cd-unit b { display: block; font-family: var(--display); font-size: 30px; line-height: 1; color: #FFE7A3; font-variant-numeric: tabular-nums; }
+    .cd-unit span { display: block; margin-top: 4px; font-size: 12.5px; color: #E6EDF7; }
+    .cd-label { align-self: center; margin-left: 4px; font-size: 14px; font-weight: 600; color: #FFF1CC; max-width: 9ch; line-height: 1.25; }
+    .cd-merry { font-family: var(--display); font-size: 26px; color: #FFE7A3; }
+    .price s { display: block; margin-top: 2px; font-family: var(--body); font-size: 13.5px; font-weight: 500; color: var(--ink-soft); line-height: 1; }
+    .save-badge { position: absolute; top: 10px; right: 10px; background: #1F7A3F; color: #fff; font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 999px; }
+    .includes { margin: -6px 0 12px; padding: 0; list-style: none; font-size: 13.5px; color: var(--ink-soft); }
+    .includes li::before { content: "✓ "; color: #1F7A3F; font-weight: 700; }
+    .gift { margin-top: 6px; padding: 14px; border-radius: var(--r-sm); background: #FFF6E5; border: 1px solid #F3DDB0; }
+    .gift-toggle { display: flex; align-items: center; gap: 10px; font-weight: 700; cursor: pointer; }
+    .gift-toggle input { width: 18px; height: 18px; accent-color: var(--chili); }
+    .gift-toggle small { font-weight: 500; color: var(--ink-soft); }
+    .gift textarea { margin-top: 10px; }
+    .gift .count { display: block; text-align: right; font-size: 12px; color: var(--ink-soft); margin-top: 2px; }
+    #track-gift { margin: 10px 0 0; color: #FFE7A3; font-size: 14.5px; }
+
     @media (max-width: 900px) {
       .deliver { display: none; }
       .hero .wrap { grid-template-columns: 1fr; padding-top: 36px; padding-bottom: 40px; }
@@ -267,6 +288,9 @@
       .veg-toggle .label { display: none; }
       .section-head h2 { font-size: 26px; line-height: 1.15; }
       .hero-facts { gap: 18px; }
+      .cd-unit { min-width: 64px; padding: 8px 8px 6px; }
+      .cd-unit b { font-size: 24px; }
+      .cd-label { display: none; }
       .thali { display: none; }
     }
     @media (prefers-reduced-motion: reduce) {
@@ -304,6 +328,7 @@
         <p class="season-pill">❄ Christmas specials until 25 December</p>
         <h1>Christmas dinner, delivered warm.</h1>
         <p>Plum cake, appam with stew, roast chicken and Goan sweets join the menu for the season. Order the feast and skip the kitchen this year.</p>
+        <div class="countdown" id="countdown" role="timer" aria-live="off" hidden></div>
         {% else %}
         <h1>Hot food at your door in 35 minutes.</h1>
         <p>Biryani, dosa, tandoor, curries and desserts from our kitchen, cooked when you order and packed to travel well.</p>
@@ -390,6 +415,7 @@
       <div class="track-top">
         <h2 id="track-title">Order placed</h2>
         <p id="track-sub">The kitchen has your order.</p>
+        <p id="track-gift" hidden></p>
         <div class="eta"><b id="eta-min">35</b><span>minutes to your door</span></div>
       </div>
       <ol class="steps" id="steps">
@@ -413,7 +439,7 @@
       "Biryani": "#F6D9A8", "Curries": "#F7C9A9", "South Indian": "#E8E2BF", "Tandoor": "#F4BFAE",
       "Rolls & Wraps": "#DCE8C4", "Pizza": "#F9D3C3", "Burgers": "#F1DDB0", "Chinese": "#F3E2B8",
       "Sushi": "#CFE3E0", "Drinks": "#FBE3A1", "Desserts": "#EBD4E0",
-      "Christmas Specials": "#F2D2CC"
+      "Christmas Specials": "#F2D2CC", "Christmas Feasts": "#F6E3B4"
     };
     const CHRISTMAS = document.documentElement.dataset.theme === "christmas";
     const inr = n => "₹" + Math.round(n).toLocaleString("en-IN");
@@ -497,14 +523,20 @@
         card.innerHTML = `
           <div class="plate" style="--plate:${item.category === "Christmas Specials" ? (item.id % 2 ? "#F7D3D8" : "#D6E4F7") : (PLATE[item.category] || "#F3E3B5")}">
             ${item.popular ? '<span class="badge-popular">Bestseller</span>' : ""}
+            ${item.original_price ? `<span class="save-badge">Save ${inr(item.original_price - item.price)}</span>` : ""}
             <span class="food" aria-hidden="true">${item.emoji}</span>
           </div>
           <div class="dish-title"><span class="diet ${item.veg ? "veg" : "nonveg"}" title="${item.veg ? "Vegetarian" : "Non-vegetarian"}"></span><h3></h3></div>
           <p></p>
+          ${item.includes ? '<ul class="includes"></ul>' : ""}
           <div class="meta"><span class="rating">${item.rating.toFixed(1)} ★</span><span>${item.prep_minutes} min</span><span></span></div>
-          <div class="dish-foot"><span class="price">${inr(item.price)}</span><span class="ctl"></span></div>`;
+          <div class="dish-foot"><span class="price">${inr(item.price)}${item.original_price ? `<s aria-label="was ${inr(item.original_price)}">${inr(item.original_price)}</s>` : ""}</span><span class="ctl"></span></div>`;
         card.querySelector("h3").textContent = item.name;
         card.querySelector("p").textContent = item.description;
+        if (item.includes) {
+          const ul = card.querySelector(".includes");
+          for (const line of item.includes) { const li = document.createElement("li"); li.textContent = line; ul.appendChild(li); }
+        }
         card.querySelector(".meta span:last-child").textContent = item.category;
         card.querySelector(".ctl").appendChild(controlFor(item));
         card.dataset.id = item.id;
@@ -526,12 +558,17 @@
       if ($("drawer").classList.contains("open")) renderDrawer();
     }
 
+    // Christmas gift wrapping (dev only)
+    const GIFT_WRAP_FEE = 49;
+    const gift = { wrap: false, message: "" };
+
     function totals() {
       let items = 0, count = 0;
       for (const [id, q] of cart) { items += menu.find(m => m.id === id).price * q; count += q; }
       const delivery = items === 0 || items >= FREE_OVER ? 0 : DELIVERY_FEE;
       const gst = items * GST;
-      return { items, count, delivery, gst, total: items + delivery + gst };
+      const wrap = CHRISTMAS && gift.wrap && count ? GIFT_WRAP_FEE : 0;
+      return { items, count, delivery, gst, wrap, total: items + delivery + gst + wrap };
     }
 
     function renderCartSummary() {
@@ -560,6 +597,7 @@
           <div class="bill-row"><span>Item total</span><span>${inr(t.items)}</span></div>
           <div class="bill-row"><span>Delivery fee</span>${t.delivery ? `<span>${inr(t.delivery)}</span>` : '<span class="free">Free</span>'}</div>
           <div class="bill-row"><span>GST (5%)</span><span>${inr(t.gst)}</span></div>
+          ${t.wrap ? `<div class="bill-row"><span>Gift wrapping</span><span>${inr(t.wrap)}</span></div>` : ""}
           <div class="bill-row total"><span>To pay</span><span>${inr(t.total)}</span></div>
           ${t.delivery ? `<div class="hint">Add ${inr(FREE_OVER - t.items)} more for free delivery.</div>` : ""}
         </div>
@@ -568,9 +606,23 @@
           <label class="field"><span>Name</span><input id="f-name" autocomplete="name" required></label>
           <label class="field"><span>Phone</span><input id="f-phone" type="tel" inputmode="numeric" autocomplete="tel" placeholder="10-digit mobile number" required></label>
           <label class="field"><span>Address</span><textarea id="f-address" autocomplete="street-address" placeholder="Flat, building, street, area" required></textarea></label>
+          ${CHRISTMAS ? `<div class="gift">
+            <label class="gift-toggle"><input type="checkbox" id="f-gift"> 🎁 Gift-wrap this order <small>+${inr(GIFT_WRAP_FEE)}</small></label>
+            <div id="gift-extra" ${gift.wrap ? "" : "hidden"}>
+              <label class="field" style="margin:0"><span class="sr-only">Gift message</span>
+                <textarea id="f-gift-msg" maxlength="140" placeholder="Add a gift message (optional)"></textarea></label>
+              <span class="count" id="gift-count">0 / 140</span>
+            </div>
+          </div>` : ""}
           <div class="pay-note"><span aria-hidden="true">💵</span>Pay cash or UPI when your food arrives.</div>
         </form>`;
       $("f-name").value = saved.name; $("f-phone").value = saved.phone; $("f-address").value = saved.address;
+      if (CHRISTMAS) {
+        const box = $("f-gift"), msg = $("f-gift-msg");
+        box.checked = gift.wrap; msg.value = gift.message; $("gift-count").textContent = `${gift.message.length} / 140`;
+        box.onchange = () => { gift.wrap = box.checked; renderDrawer(); $("f-gift").focus(); };
+        msg.oninput = () => { gift.message = msg.value; $("gift-count").textContent = `${msg.value.length} / 140`; };
+      }
       const lines = $("lines");
       for (const [id, q] of cart) {
         const item = menu.find(m => m.id === id);
@@ -632,12 +684,14 @@
             customer: name.value.trim(),
             address: address.value.trim(),
             items: [...cart].map(([id, quantity]) => ({ id, quantity })),
+            ...(CHRISTMAS && gift.wrap ? { gift_wrap: true, gift_message: gift.message.trim() } : {}),
           }),
         });
         const data = await res.json().catch(() => ({}));
         if (!res.ok) throw new Error(data.message || "order service answered HTTP " + res.status);
         const ids = [...cart.keys()];
         cart.clear();
+        gift.wrap = false; gift.message = "";
         ids.forEach(refreshCard);
         closeDrawer();
         showTracking(data);
@@ -652,6 +706,9 @@
     let trackTimer = null;
     function showTracking(order) {
       $("track-id").textContent = order.order_id;
+      const giftNote = $("track-gift");
+      giftNote.hidden = !order.gift_wrap;
+      giftNote.textContent = order.gift_wrap ? "🎁 Gift-wrapped" + (order.gift_message ? `, with your note: “${order.gift_message}”` : "") : "";
       $("track-title").textContent = "Thanks, " + (order.customer || "there").split(" ")[0] + (CHRISTMAS ? ". Your Christmas order is in." : ". Your order is in.");
       const mins = Math.max(1, Math.round((new Date(order.estimated_delivery) - Date.now()) / 60000));
       $("eta-min").textContent = mins;
@@ -686,6 +743,26 @@
       if ($("track").classList.contains("open")) closeTracking();
       else if ($("drawer").classList.contains("open")) closeDrawer();
     });
+
+    // Christmas countdown (local time): days/hours/minutes to 25 December, "Merry Christmas!" on the day
+    if (CHRISTMAS && $("countdown")) {
+      const el = $("countdown");
+      const tick = () => {
+        const now = new Date(), y = now.getFullYear();
+        const xmas = new Date(y, 11, 25), after = new Date(y, 11, 26);
+        if (now >= xmas && now < after) { el.hidden = false; el.innerHTML = '<span class="cd-merry">Merry Christmas! 🎄</span>'; return; }
+        if (now >= after) { el.hidden = true; return; }
+        let left = Math.max(0, xmas - now);
+        const d = Math.floor(left / 864e5); left -= d * 864e5;
+        const h = Math.floor(left / 36e5); left -= h * 36e5;
+        const m = Math.floor(left / 6e4);
+        const unit = (n, one, many) => `<div class="cd-unit"><b>${String(n).padStart(2, "0")}</b><span>${n === 1 ? one : many}</span></div>`;
+        el.hidden = false;
+        el.setAttribute("aria-label", `${d} days, ${h} hours and ${m} minutes until Christmas`);
+        el.innerHTML = unit(d, "day", "days") + unit(h, "hour", "hours") + unit(m, "minute", "minutes") + '<span class="cd-label">until Christmas</span>';
+      };
+      tick(); setInterval(tick, 30000);
+    }
 
     // Christmas theme: frosted header over the picture, solid once the picture scrolls away
     if (CHRISTMAS) {

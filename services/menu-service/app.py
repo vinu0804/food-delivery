@@ -46,8 +46,31 @@ CHRISTMAS_SPECIALS = [
 ]
 
 
+
+
+def combo(id, name, description, price, emoji, veg, includes, rating=4.8, prep_minutes=35):
+    """A bundle of dishes at one price; original_price is what the dishes cost separately."""
+    catalogue = {i["id"]: i for i in CHRISTMAS_SPECIALS + MENU}
+    original = sum(catalogue[dish_id]["price"] * qty for dish_id, qty in includes)
+    entry = item(id, name, description, price, "Christmas Feasts", emoji, veg, rating, prep_minutes, popular=True)
+    entry["original_price"] = original
+    entry["includes"] = [f"{qty} × {catalogue[dish_id]['name']}" for dish_id, qty in includes]
+    return entry
+
+
+# Christmas Feast combos (dev only): fixed-price bundles built from dishes on the menu
+CHRISTMAS_FEASTS = [
+    combo(201, "Christmas Feast for 2", "Appam with chicken stew for two, a Kerala plum cake and two mango lassis",
+          999, "🍽️", False, [(102, 2), (101, 1), (11, 2)]),
+    combo(202, "Family Christmas Feast", "Serves 4: roast chicken platter, biryani, appam with vegetable stew, plum cake and Goan sweets",
+          1699, "🎄", False, [(104, 1), (1, 1), (103, 2), (101, 1), (105, 1)], prep_minutes=45),
+    combo(203, "Veg Christmas Feast for 2", "Appam with vegetable stew for two, paneer butter masala, gulab jamun and a plum cake",
+          1149, "🥥", True, [(103, 2), (2, 1), (12, 2), (101, 1)]),
+]
+
+
 def current_menu():
-    return (CHRISTMAS_SPECIALS + MENU) if THEME == "christmas" else MENU
+    return (CHRISTMAS_FEASTS + CHRISTMAS_SPECIALS + MENU) if THEME == "christmas" else MENU
 
 
 @app.get("/api/menu")
