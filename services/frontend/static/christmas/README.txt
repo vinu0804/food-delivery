@@ -1,4 +1,4 @@
-Christmas hero background (used only when APP_THEME=christmas, i.e. the dev environment)
+Christmas hero background (used only in the dev environment)
 
 Put ONE of these files in this folder:
   hero.jpg / hero.jpeg / hero.webp / hero.png   - a photo (wide, at least 1920 px; 2560 px is ideal)

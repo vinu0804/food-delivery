@@ -28,9 +28,28 @@ replicas:
   - name: order-service
     count: 3
 
+configMapGenerator:
+  - name: food-delivery-config
+    behavior: merge
+    literals:
+      - APP_ENV=prod
+
 patches:
-  # APP_ENV override and larger resource limits for every Deployment
-  - path: patches.yaml
+  # Larger CPU / memory for every Deployment in prod
+  - target:
+      group: apps
+      version: v1
+      kind: Deployment
+    patch: |-
+      - op: replace
+        path: /spec/template/spec/containers/0/resources
+        value:
+          requests:
+            cpu: 250m
+            memory: 256Mi
+          limits:
+            cpu: "1"
+            memory: 512Mi
   # Ingress host for this environment
   - target:
       group: networking.k8s.io

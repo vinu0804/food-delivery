@@ -1,4 +1,4 @@
-/* Shared night-sky scene: landing hero (dev, APP_THEME=christmas) and the login page */
+/* Shared night-sky scene: landing hero (dev environment) and the login page */
 /* ---------- photographic hero (Christmas theme) ---------- */
 .photo-hero { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 0; }
 .photo-media { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 63% 45%; image-rendering: high-quality; }
@@ -15,15 +15,16 @@
   100% { transform: translate(105vw, -60px) rotate(-6deg); }
 }
 .photo-shade { position: absolute; inset: 0;
+  /* colours sampled from the picture: twilight #18273E (top), open sky #405C75, cloud white page */
   background:
-    linear-gradient(180deg, #040C1F 0%, rgba(4,12,31,.55) 10%, rgba(4,12,31,0) 28%),
-    linear-gradient(90deg, rgba(4,12,31,.78) 0%, rgba(4,12,31,.45) 38%, rgba(4,12,31,0) 64%),
-    linear-gradient(0deg, var(--rice) 0%, rgba(245,248,252,0) 9%); }
+    linear-gradient(180deg, rgba(24,39,62,.55) 0%, rgba(24,39,62,.18) 12%, rgba(24,39,62,0) 24%),
+    linear-gradient(90deg, rgba(20,34,58,.62) 0%, rgba(28,46,74,.34) 34%, rgba(40,60,90,0) 56%),
+    linear-gradient(0deg, var(--rice) 0%, color-mix(in srgb, var(--rice) 70%, transparent) 7%, color-mix(in srgb, var(--rice) 25%, transparent) 15%, transparent 26%); }
 @media (max-width: 640px) {
   [data-theme="christmas"] .hero .wrap { padding-top: 40px; padding-bottom: 110px; }
   .photo-shade { background:
-    linear-gradient(180deg, #040C1F 0%, rgba(4,12,31,.4) 14%, rgba(4,12,31,.25) 40%, rgba(4,12,31,.7) 100%),
-    linear-gradient(0deg, var(--rice) 0%, rgba(245,248,252,0) 6%); }
+    linear-gradient(180deg, rgba(24,39,62,.5) 0%, rgba(24,39,62,.15) 16%, rgba(24,39,62,.25) 45%, rgba(20,34,58,.6) 85%),
+    linear-gradient(0deg, var(--rice) 0%, color-mix(in srgb, var(--rice) 40%, transparent) 8%, transparent 18%); }
 }
 @media (prefers-reduced-motion: reduce) {
   .slow-zoom { animation: none !important; }

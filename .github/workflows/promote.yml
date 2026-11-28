@@ -1,0 +1,56 @@
+# Manually promote the images that are running in one environment to the next one.
+# Opens a pull request; merging it is the approval. Argo CD then syncs acc automatically,
+# and prod after you click Sync in Argo CD.
+name: Promote to acc / prod
+
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Environment to promote to
+        type: choice
+        options: [acc, prod]
+        required: true
+      source:
+        description: Take the images from
+        type: choice
+        options: [dev, acc]
+        default: dev
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  promote:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Copy image tags from ${{ inputs.source }} to ${{ inputs.target }}
+        id: copy
+        run: |
+          src="k8s/environments/${{ inputs.source }}/kustomization.yaml"
+          dst="k8s/environments/${{ inputs.target }}/kustomization.yaml"
+          if [ "${{ inputs.source }}" = "${{ inputs.target }}" ]; then echo "Source and target are the same."; exit 1; fi
+          tag="$(python3 scripts/set-images.py copy "$src" "$dst")"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          sed -n '/^images:/,/^$/p' "$dst"
+          kubectl kustomize "k8s/environments/${{ inputs.target }}" > /dev/null
+
+      - name: Open a pull request
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          tag="${{ steps.copy.outputs.tag }}"
+          branch="promote/${{ inputs.target }}-${tag}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$branch"
+          git add "k8s/environments/${{ inputs.target }}/kustomization.yaml"
+          if git diff --cached --quiet; then echo "${{ inputs.target }} already runs ${tag}"; exit 0; fi
+          git commit -m "promote(${{ inputs.target }}): ${tag} from ${{ inputs.source }}"
+          git push --force -u origin "$branch"
+          gh pr create --base main --head "$branch" \
+            --title "Promote ${{ inputs.target }} to ${tag}" \
+            --body "Promotes the images running in **${{ inputs.source }}** (\`${tag}\`) to **${{ inputs.target }}**. Merge to approve; Argo CD deploys after the merge (prod waits for a manual Sync)."

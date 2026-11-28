@@ -194,37 +194,41 @@
     .track-foot code { font-weight: 700; color: var(--ink); font-family: inherit; }
     .btn-ghost { height: 44px; padding: 0 18px; border-radius: 12px; border: 1px solid var(--line); background: var(--white); font-weight: 700; }
 
-    /* ---------- Christmas theme (APP_THEME=christmas) ---------- */
+    /* ---------- Christmas theme (dev environment) ---------- */
     [data-theme="christmas"] {
       --leaf: #163E74;          /* winter-night blue */
       --leaf-deep: #0E2B55;
       --leaf-soft: #E1EBF7;
       --turmeric: #F2C14E;      /* gold */
-      --chili: #C8102E;         /* Christmas red */
-      --chili-deep: #A00D25;
-      --rice: #F5F8FC;          /* icy white */
-      --xmas-night: #071631;
+      --chili: #B8322A;         /* warm red of the sleigh */
+      --chili-deep: #962721;
+      --rice: #EEF1F6;          /* cloud white, from the bottom of the picture */
+      --xmas-night: #18273E;    /* twilight blue, from the top of the picture */
     }
-    [data-theme="christmas"] .topbar { background: #040C1F; border-bottom: 0; }
+    [data-theme="christmas"] .topbar { background: rgba(20, 34, 58, .34); border-bottom: 1px solid rgba(255,255,255,.08);
+      backdrop-filter: blur(14px) saturate(1.25); -webkit-backdrop-filter: blur(14px) saturate(1.25); transition: background .35s ease, border-color .35s ease; }
+    [data-theme="christmas"] .topbar.solid { background: rgba(24, 39, 62, .96); border-bottom-color: transparent; }
     [data-theme="christmas"] .brand { color: #F2F6FF; }
     [data-theme="christmas"] .deliver { color: #8FA6C9; border-left-color: rgba(255,255,255,.14); }
     [data-theme="christmas"] .deliver strong { color: #F2F6FF; }
     [data-theme="christmas"] .signout { color: #FF8A98; }
-    [data-theme="christmas"] .search input { background: rgba(255,255,255,.07); border-color: rgba(255,255,255,.16); color: #F2F6FF; }
+    [data-theme="christmas"] .search input { background: rgba(255,255,255,.1); border-color: rgba(255,255,255,.2); color: #F2F6FF; }
     [data-theme="christmas"] .search input::placeholder { color: #8FA6C9; }
     [data-theme="christmas"] .search input:focus { border-color: #7FA7E0; box-shadow: 0 0 0 3px rgba(127,167,224,.25); }
-    [data-theme="christmas"] .search svg { color: #8FA6C9; }
-    [data-theme="christmas"] .cart-btn { background: #C8102E; }
-    [data-theme="christmas"] .cart-btn:hover { background: #A00D25; }
+    [data-theme="christmas"] .search svg { color: #B7C6DB; }
+    [data-theme="christmas"] .search input::placeholder { color: #B7C6DB; }
+    [data-theme="christmas"] .cart-btn { background: var(--chili); }
+    [data-theme="christmas"] .cart-btn:hover { background: var(--chili-deep); }
     .season-pill { display: none; }
-    [data-theme="christmas"] .hero .season-pill { display: inline-block; margin: 0 0 18px; padding: 6px 14px; font-size: 14px; font-weight: 600; color: #DCE8FA;
-      background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.18); border-radius: 999px; backdrop-filter: blur(4px); }
+    [data-theme="christmas"] .hero .season-pill { display: inline-block; margin: 0 0 18px; padding: 6px 14px; font-size: 14px; font-weight: 600; color: #FFF1CC;
+      background: rgba(255, 231, 163, .1); border: 1px solid rgba(255, 231, 163, .32); border-radius: 999px; backdrop-filter: blur(6px); }
     [data-theme="christmas"] .brand-mark { position: relative; background: #C8102E; }
     [data-theme="christmas"] .hero {
       position: relative;
-      background: linear-gradient(180deg, #040C1F 0%, #071737 25%, #0D2550 50%, #1A3D73 75%, #2C5C98 100%);
+      background: linear-gradient(180deg, #18273E 0%, #22364F 35%, #405C75 70%, #76757C 100%);
+      margin-top: calc(-1 * var(--header-h, 72px)); padding-top: var(--header-h, 72px);
     }
-    [data-theme="christmas"] .hero { min-height: calc(100vh - var(--header-h, 72px)); min-height: calc(100svh - var(--header-h, 72px)); display: flex; align-items: center; }
+    [data-theme="christmas"] .hero { min-height: 100vh; min-height: 100svh; display: flex; align-items: center; }
     [data-theme="christmas"] .hero .wrap { position: relative; z-index: 4; width: 100%; padding-top: 56px; padding-bottom: 120px; grid-template-columns: 1fr; }
     .scroll-cue { display: none; }
     [data-theme="christmas"] .scroll-cue { display: flex; flex-direction: column; align-items: center; gap: 6px; position: absolute; left: 24px; bottom: 34px; z-index: 5;
@@ -233,17 +237,17 @@
     @keyframes cueBob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(6px); } }
     [data-theme="christmas"] .thali { display: none; }
     [data-theme="christmas"] .hero h1 { color: #FFFFFF; text-shadow: 0 2px 0 rgba(0,0,0,.15); }
-    [data-theme="christmas"] .hero h1, [data-theme="christmas"] .hero p, [data-theme="christmas"] .hero-facts { text-shadow: 0 2px 18px rgba(4, 12, 31, .55); }
-    [data-theme="christmas"] .hero p, [data-theme="christmas"] .hero-facts { color: #D4E2F5; }
+    [data-theme="christmas"] .hero h1, [data-theme="christmas"] .hero p, [data-theme="christmas"] .hero-facts { text-shadow: 0 2px 22px rgba(16, 28, 48, .6), 0 1px 2px rgba(16, 28, 48, .35); }
+    [data-theme="christmas"] .hero p, [data-theme="christmas"] .hero-facts { color: #E6EDF7; }
     [data-theme="christmas"] .hero-facts b { color: var(--turmeric); }
-    [data-theme="christmas"] .btn-primary { background: #C8102E; color: #FFFFFF; box-shadow: 0 6px 0 #8E0B21; }
-    [data-theme="christmas"] .btn-primary:hover { background: #DA1A39; }
+    [data-theme="christmas"] .btn-primary { background: var(--chili); color: #FFFFFF; box-shadow: 0 6px 0 #7A1F1A, 0 10px 30px rgba(255, 214, 140, .18); }
+    [data-theme="christmas"] .btn-primary:hover { background: #C93C32; }
     [data-theme="christmas"] .thali-plate { background: #FFFFFF; box-shadow: inset 0 0 0 14px #C8102E, inset 0 0 0 18px #F2C14E, 0 30px 60px rgba(0,0,0,.4); }
-    [data-theme="christmas"] .chip[aria-pressed="true"] { background: #C8102E; border-color: #C8102E; }
-    [data-theme="christmas"] .badge-popular { background: #163E74; }
+    [data-theme="christmas"] .chip[aria-pressed="true"] { background: var(--chili); border-color: var(--chili); }
+    [data-theme="christmas"] .badge-popular { background: #22364F; }
     [data-theme="christmas"] .cart-count { background: #F2C14E; }
     [data-theme="christmas"] .track-top { background: var(--xmas-night); }
-    [data-theme="christmas"] footer { background: #071631; color: #C9D8EE; }
+    [data-theme="christmas"] footer { background: #18273E; color: #C9D3E2; }
     .festive-note { display: none; }
     [data-theme="christmas"] .festive-note { display: block; background: #C8102E; color: #FFFFFF; text-align: center; font-size: 14.5px; font-weight: 600; padding: 9px 16px; }
 
@@ -682,6 +686,13 @@
       if ($("track").classList.contains("open")) closeTracking();
       else if ($("drawer").classList.contains("open")) closeDrawer();
     });
+
+    // Christmas theme: frosted header over the picture, solid once the picture scrolls away
+    if (CHRISTMAS) {
+      const bar = document.querySelector(".topbar"), heroEl = document.querySelector(".hero");
+      const onScroll = () => bar.classList.toggle("solid", scrollY > heroEl.offsetHeight - bar.offsetHeight - 40);
+      addEventListener("scroll", onScroll, { passive: true }); onScroll();
+    }
 
     // keep the sticky filter bar directly under the header at every screen width
     const setHeaderH = () => document.documentElement.style.setProperty("--header-h", document.querySelector(".topbar").offsetHeight + "px");

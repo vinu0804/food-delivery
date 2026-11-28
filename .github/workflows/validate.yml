@@ -1,0 +1,29 @@
+# Checks every pull request and push: all three overlays must render and the Python must compile.
+name: Validate
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+    paths:
+      - "k8s/**"
+      - "services/**"
+      - ".github/workflows/validate.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - name: Render Kustomize overlays
+        run: |
+          for env in dev acc prod; do
+            echo "::group::$env"
+            kubectl kustomize "k8s/environments/$env" | tee "/tmp/$env.yaml" | grep -E "^kind:|^  name:" | paste - - | sort | uniq
+            echo "::endgroup::"
+          done
+      - name: Compile Python services
+        run: python3 -m py_compile services/*/app.py

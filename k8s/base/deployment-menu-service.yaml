@@ -27,6 +27,9 @@ spec:
         runAsUser: 10001
         seccompProfile:
           type: RuntimeDefault
+      # pull credentials for ghcr.io (created by scripts/setup-ghcr-pull.sh; harmless if absent)
+      imagePullSecrets:
+        - name: ghcr-pull
       containers:
         - name: menu-service
           image: food-delivery/menu-service:1.0.0
@@ -34,9 +37,11 @@ spec:
           ports:
             - name: http
               containerPort: 8080
+          envFrom:
+            # APP_ENV, LOGIN_REQUIRED, ... (generated per environment by Kustomize)
+            - configMapRef:
+                name: food-delivery-config
           env:
-            - name: APP_ENV
-              value: base
             - name: POD_NAME
               valueFrom:
                 fieldRef:

@@ -7,8 +7,8 @@ import secrets
 from flask import Flask, jsonify, redirect, render_template, request, session, url_for
 
 APP_ENV = os.getenv("APP_ENV", "local")
-# Visual theme for this environment: "default" or "christmas"
-APP_THEME = os.getenv("APP_THEME", "default")
+# The Christmas design is shown in the dev environment only
+THEME = "christmas" if APP_ENV == "dev" else "default"
 # When "true", visitors must sign in (demo sign-in: name + mobile, no password) before seeing the site
 LOGIN_REQUIRED = os.getenv("LOGIN_REQUIRED", "false").lower() == "true"
 
@@ -23,11 +23,11 @@ PHONE_RE = re.compile(r"^[6-9]\d{9}$")
 
 def theme_media(kinds):
     """URL of the first hero file found in static/<theme>/, cache-busted by its mtime."""
-    folder = os.path.join(app.static_folder, APP_THEME)
+    folder = os.path.join(app.static_folder, THEME)
     for name in kinds:
         path = os.path.join(folder, name)
         if os.path.isfile(path):
-            return url_for("static", filename=f"{APP_THEME}/{name}", v=int(os.path.getmtime(path)))
+            return url_for("static", filename=f"{THEME}/{name}", v=int(os.path.getmtime(path)))
     return None
 
 
@@ -49,7 +49,7 @@ def require_login():
 
 @app.get("/")
 def index():
-    return render_template("index.html", app_env=APP_ENV, theme=APP_THEME,
+    return render_template("index.html", app_env=APP_ENV, theme=THEME,
                            user=session.get("user"), **scene())
 
 
@@ -70,7 +70,7 @@ def login():
             return redirect(url_for("index"))
     elif "user" in session:
         return redirect(url_for("index"))
-    return render_template("login.html", app_env=APP_ENV, theme=APP_THEME, error=error, form=form,
+    return render_template("login.html", app_env=APP_ENV, theme=THEME, error=error, form=form,
                            **scene()), (400 if error else 200)
 
 
@@ -82,7 +82,7 @@ def logout():
 
 @app.get("/config.json")
 def config():
-    return jsonify({"environment": APP_ENV, "theme": APP_THEME})
+    return jsonify({"environment": APP_ENV, "theme": THEME})
 
 
 @app.get("/healthz")

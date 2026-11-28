@@ -4,7 +4,8 @@ import os
 from flask import Flask, abort, jsonify
 
 APP_ENV = os.getenv("APP_ENV", "local")
-APP_THEME = os.getenv("APP_THEME", "default")
+# Christmas specials are served in the dev environment only
+THEME = "christmas" if APP_ENV == "dev" else "default"
 SERVICE_NAME = "menu-service"
 
 app = Flask(__name__)
@@ -35,7 +36,7 @@ MENU = [
 ]
 
 
-# Seasonal dishes, only served when APP_THEME=christmas (set per environment in Kustomize)
+# Seasonal dishes, served in the dev environment only
 CHRISTMAS_SPECIALS = [
     item(101, "Kerala Plum Cake", "Rum-soaked dried fruit, warm spices, caramelised sugar. 500 g loaf", 449, "Christmas Specials", "🍰", True, 4.9, 5, True),
     item(102, "Appam with Chicken Stew", "Lacy rice appams with a mild coconut-milk stew, the classic Christmas breakfast", 299, "Christmas Specials", "🥘", False, 4.8, 25, True),
@@ -46,12 +47,12 @@ CHRISTMAS_SPECIALS = [
 
 
 def current_menu():
-    return (CHRISTMAS_SPECIALS + MENU) if APP_THEME == "christmas" else MENU
+    return (CHRISTMAS_SPECIALS + MENU) if THEME == "christmas" else MENU
 
 
 @app.get("/api/menu")
 def list_menu():
-    return jsonify({"environment": APP_ENV, "service": SERVICE_NAME, "theme": APP_THEME,
+    return jsonify({"environment": APP_ENV, "service": SERVICE_NAME, "theme": THEME,
                     "currency": "INR", "items": current_menu()})
 
 

@@ -24,9 +24,13 @@ replicas:
   - name: frontend
     count: 3
 
+configMapGenerator:
+  - name: food-delivery-config
+    behavior: merge
+    literals:
+      - APP_ENV=acc
+
 patches:
-  # APP_ENV override for every Deployment
-  - path: patches.yaml
   # Ingress host for this environment
   - target:
       group: networking.k8s.io

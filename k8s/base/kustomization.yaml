@@ -6,6 +6,14 @@ labels:
       app.kubernetes.io/managed-by: kustomize
     includeSelectors: false
 
+# Default settings; each environment overlay merges its own values into this ConfigMap.
+# Kustomize adds a content hash to the name, so changing a value rolls the pods automatically.
+configMapGenerator:
+  - name: food-delivery-config
+    literals:
+      - APP_ENV=base
+      - LOGIN_REQUIRED=false
+
 resources:
   - deployment-frontend.yaml
   - deployment-menu-service.yaml
