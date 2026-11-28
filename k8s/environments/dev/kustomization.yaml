@@ -15,13 +15,13 @@ resources:
 images:
   - name: food-delivery/frontend
     newName: ghcr.io/vinu0804/food-delivery-frontend
-    newTag: sha-1cedae6
+    newTag: sha-4a15516
   - name: food-delivery/menu-service
     newName: ghcr.io/vinu0804/food-delivery-menu-service
-    newTag: sha-1cedae6
+    newTag: sha-4a15516
   - name: food-delivery/order-service
     newName: ghcr.io/vinu0804/food-delivery-order-service
-    newTag: sha-1cedae6
+    newTag: sha-4a15516
 
 configMapGenerator:
   - name: food-delivery-config
