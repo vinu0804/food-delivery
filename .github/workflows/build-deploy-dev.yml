@@ -1,4 +1,5 @@
 # Every push to main that changes service code:
+#   0. runs the unit and API tests (nothing is built if they fail)
 #   1. builds the three images (amd64 + arm64, so they run on Apple-silicon kind too)
 #   2. pushes them to GitHub Container Registry as ghcr.io/<owner>/food-delivery-<service>:sha-<commit>
 #   3. points the dev overlay at the new tag and commits it -> Argo CD deploys dev automatically
@@ -9,6 +10,7 @@ on:
     branches: [main]
     paths:
       - "services/**"
+      - "tests/unit/**"
       - ".github/workflows/build-deploy-dev.yml"
   workflow_dispatch:
 
@@ -21,8 +23,20 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  unit:
+    name: Unit and API tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r tests/requirements.txt
+      - run: pytest tests/unit -q
+
   build:
     name: Build ${{ matrix.service }}
+    needs: unit
     runs-on: ubuntu-latest
     strategy:
       fail-fast: true

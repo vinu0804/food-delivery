@@ -1,4 +1,8 @@
-# Checks every pull request and push: all three overlays must render and the Python must compile.
+# Runs on every pull request and on pushes to main:
+#   1. manifests: all three Kustomize overlays must render
+#   2. unit:      API and logic tests for every service (pytest)
+#   3. e2e:       builds the images, starts them behind an Ingress-like router, and runs the
+#                 browser tests (Playwright) as dev and as acc
 name: Validate
 
 on:
@@ -8,22 +12,83 @@ on:
     paths:
       - "k8s/**"
       - "services/**"
+      - "tests/**"
+      - "qa/**"
       - ".github/workflows/validate.yml"
 
 permissions:
   contents: read
 
 jobs:
-  validate:
+  manifests:
+    name: Render Kustomize overlays
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
-      - name: Render Kustomize overlays
-        run: |
+      - run: |
           for env in dev acc prod; do
             echo "::group::$env"
-            kubectl kustomize "k8s/environments/$env" | tee "/tmp/$env.yaml" | grep -E "^kind:|^  name:" | paste - - | sort | uniq
+            kubectl kustomize "k8s/environments/$env" | grep -E "^kind:|^  name:" | paste - - | sort | uniq
             echo "::endgroup::"
           done
-      - name: Compile Python services
-        run: python3 -m py_compile services/*/app.py
+
+  unit:
+    name: Unit and API tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r tests/requirements.txt
+      - run: pytest tests/unit -q --junitxml=unit-report.xml
+      - name: Summary
+        if: always()
+        run: python3 scripts/test-summary.py "Unit and API tests" unit-report.xml >> "$GITHUB_STEP_SUMMARY"
+
+  e2e:
+    name: Browser tests (${{ matrix.env }})
+    needs: unit
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - env: dev
+            login: "true"
+          - env: acc
+            login: "false"
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install test tools
+        run: |
+          pip install -r tests/requirements.txt
+          python -m playwright install --with-deps chromium
+      - name: Start the QA stack as ${{ matrix.env }}
+        env:
+          QA_ENV: ${{ matrix.env }}
+          QA_LOGIN_REQUIRED: ${{ matrix.login }}
+        run: |
+          docker compose -f qa/docker-compose.yml up -d --build
+          for i in $(seq 60); do curl -fsS -o /dev/null http://localhost:8088/healthz && exit 0; sleep 2; done
+          docker compose -f qa/docker-compose.yml logs; exit 1
+      - name: Run browser tests
+        env:
+          BASE_URL: http://localhost:8088
+          EXPECT_ENV: ${{ matrix.env }}
+        run: pytest tests/e2e -q --junitxml=e2e-report.xml
+      - name: Summary
+        if: always()
+        run: python3 scripts/test-summary.py "Browser tests (${{ matrix.env }})" e2e-report.xml >> "$GITHUB_STEP_SUMMARY"
+      - name: Keep screenshots of failures
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-failures-${{ matrix.env }}
+          path: test-results/
+      - name: Stop the QA stack
+        if: always()
+        run: docker compose -f qa/docker-compose.yml down

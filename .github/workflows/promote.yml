@@ -1,6 +1,8 @@
-# Manually promote the images that are running in one environment to the next one.
-# Opens a pull request; merging it is the approval. Argo CD then syncs acc automatically,
-# and prod after you click Sync in Argo CD.
+# Promote the images running in one environment to the next one, with a QA gate:
+#   1. qa:      starts the exact images, configured as the target environment, and runs the browser tests
+#   2. promote: only if QA passed, copies the image tags and opens a pull request with the QA result
+# Merging the pull request is the approval. Argo CD then syncs acc automatically,
+# and prod after you click Sync in Argo CD. A smoke test runs in the cluster after every sync.
 name: Promote to acc / prod
 
 on:
@@ -17,13 +19,89 @@ on:
         options: [dev, acc]
         default: dev
 
-permissions:
-  contents: write
-  pull-requests: write
-
 jobs:
-  promote:
+  qa:
+    name: QA gate (${{ inputs.source }} images as ${{ inputs.target }})
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read
+    outputs:
+      tag: ${{ steps.images.outputs.tag }}
+      result: ${{ steps.summary.outputs.result }}
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Check the promotion
+        run: |
+          if [ "${{ inputs.source }}" = "${{ inputs.target }}" ]; then echo "Source and target are the same."; exit 1; fi
+
+      - name: Images under test
+        id: images
+        run: python3 scripts/set-images.py print "k8s/environments/${{ inputs.source }}/kustomization.yaml" | tee -a "$GITHUB_OUTPUT"
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install test tools
+        run: |
+          pip install -r tests/requirements.txt
+          python -m playwright install --with-deps chromium
+
+      - name: Start the images as ${{ inputs.target }}
+        env:
+          FRONTEND_IMAGE: ${{ steps.images.outputs.frontend }}
+          MENU_IMAGE: ${{ steps.images.outputs.menu_service }}
+          ORDER_IMAGE: ${{ steps.images.outputs.order_service }}
+          QA_ENV: ${{ inputs.target }}
+          QA_LOGIN_REQUIRED: "false"
+        run: |
+          docker compose -f qa/docker-compose.yml pull frontend menu-service order-service
+          docker compose -f qa/docker-compose.yml up -d --no-build
+          for i in $(seq 60); do curl -fsS -o /dev/null http://localhost:8088/healthz && exit 0; sleep 2; done
+          docker compose -f qa/docker-compose.yml logs; exit 1
+
+      - name: Run browser tests as ${{ inputs.target }}
+        env:
+          BASE_URL: http://localhost:8088
+          EXPECT_ENV: ${{ inputs.target }}
+        run: pytest tests/e2e -q --junitxml=qa-report.xml
+
+      - name: Summary
+        id: summary
+        if: always()
+        run: |
+          python3 scripts/test-summary.py "QA gate: ${{ steps.images.outputs.tag }} as ${{ inputs.target }}" qa-report.xml | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "result=$(python3 scripts/test-summary.py --oneline qa-report.xml)" >> "$GITHUB_OUTPUT"
+
+      - name: Keep the QA report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: qa-report-${{ inputs.target }}
+          path: |
+            qa-report.xml
+            test-results/
+
+      - name: Stop the QA stack
+        if: always()
+        run: docker compose -f qa/docker-compose.yml down
+
+  promote:
+    name: Open promotion pull request
+    needs: qa
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
     steps:
       - uses: actions/checkout@v6
 
@@ -32,7 +110,6 @@ jobs:
         run: |
           src="k8s/environments/${{ inputs.source }}/kustomization.yaml"
           dst="k8s/environments/${{ inputs.target }}/kustomization.yaml"
-          if [ "${{ inputs.source }}" = "${{ inputs.target }}" ]; then echo "Source and target are the same."; exit 1; fi
           tag="$(python3 scripts/set-images.py copy "$src" "$dst")"
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
           sed -n '/^images:/,/^$/p' "$dst"
@@ -44,6 +121,7 @@ jobs:
         run: |
           tag="${{ steps.copy.outputs.tag }}"
           branch="promote/${{ inputs.target }}-${tag}"
+          run_url="${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
           git config user.name "github-actions[bot]"
           git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
           git switch -c "$branch"
@@ -53,4 +131,8 @@ jobs:
           git push --force -u origin "$branch"
           gh pr create --base main --head "$branch" \
             --title "Promote ${{ inputs.target }} to ${tag}" \
-            --body "Promotes the images running in **${{ inputs.source }}** (\`${tag}\`) to **${{ inputs.target }}**. Merge to approve; Argo CD deploys after the merge (prod waits for a manual Sync)."
+            --body "Promotes the images running in **${{ inputs.source }}** (\`${tag}\`) to **${{ inputs.target }}**.
+
+          **QA gate passed:** ${{ needs.qa.outputs.result }} (images started as ${{ inputs.target }}). [Test run and report](${run_url})
+
+          Merge to approve. Argo CD deploys after the merge (prod waits for a manual Sync), then runs the in-cluster smoke test."
