@@ -5,6 +5,8 @@
       point food-delivery/<service> at <registry-prefix>/food-delivery-<service>:<tag>
   set-images.py copy <source kustomization.yaml> <target kustomization.yaml>
       copy the images block from one environment to another (promotion)
+  set-images.py print <kustomization.yaml>
+      print the registry images as GitHub Actions outputs (frontend=..., menu_service=..., order_service=..., tag=...)
 
 Prints the resulting tag. Only the images block is rewritten; the rest of the file is kept as is.
 """
@@ -66,6 +68,14 @@ def main():
         if len(entries) != len(SERVICES) or any("newTag" not in e for e in entries):
             sys.exit(f"{src}: unexpected images block: {entries}")
         text = read(dst); write_block(dst, text, images_block(text, dst), entries); print(entries[0]["newTag"])
+    elif len(sys.argv) == 3 and sys.argv[1] == "print":
+        path = sys.argv[2]
+        entries = parse(images_block(read(path), path).group(0))
+        if any(not e.get("newName") for e in entries):
+            sys.exit(f"{path}: these images are not in a registry yet (built locally). Deploy them through the pipeline first.")
+        for e in entries:
+            print(f"{e['name'].split('/', 1)[1].replace('-', '_')}={e['newName']}:{e['newTag']}")
+        print(f"tag={entries[0]['newTag']}")
     else:
         sys.exit(__doc__)
 

@@ -236,3 +236,32 @@ Promote          ->  Actions tab -> "Promote to acc / prod" -> opens a PR -> you
 - **Config change** (`k8s/`): commit and push; Argo CD applies it directly, no build needed.
 - **Release to acc or prod:** Actions → **Promote to acc / prod** → **Run workflow** → pick the target → merge the pull request it opens. For prod, then click **Sync** in Argo CD.
 - **Roll back:** revert the deploy or promote commit on `main` and push; Argo CD returns to the previous images.
+
+## 7. QA: tests before releasing to acc
+
+Nothing reaches acc without passing three layers of tests:
+
+| Layer | What | When | Blocks |
+|---|---|---|---|
+| Unit and API (`tests/unit`, pytest) | menu data and prices, feast savings, order validation, gift wrap, sign-in rules, per-environment behaviour | every pull request and push; before every dev build | the dev build, and merges |
+| Browser end to end (`tests/e2e`, Playwright) | sign-in, menu, search, veg filter, cart, checkout, order tracking; Christmas features in dev only; no sign-in and no Christmas in acc/prod | every pull request (as dev and acc); **the QA gate before every promotion** | the promotion pull request is only opened if QA passes |
+| In-cluster smoke test (`k8s/base/smoke-test.yaml`) | menu, order and frontend answer correctly in the deployed environment | after every Argo CD sync (PostSync hook) | the sync shows **Failed** in Argo CD |
+
+### Release flow to acc
+1. Push code; it builds and deploys to dev after the unit tests pass.
+2. Actions → **Promote to acc / prod** → target **acc** → **Run workflow**.
+3. **QA gate:** the exact dev images start in Docker configured as acc, and the browser tests run against them. If anything fails, no pull request is opened; screenshots of the failures are attached to the run.
+4. If QA passes, a pull request opens with the result (for example "6 passed, 0 failed, 3 skipped") and a link to the report. Review it and merge.
+5. Argo CD deploys acc, then the smoke test runs in the cluster. Check it with `kubectl -n food-delivery-acc logs job/smoke-test-acc`.
+
+### Run the tests yourself
+```bash
+./scripts/run-tests.sh                # unit and API tests, a few seconds
+./scripts/run-tests.sh e2e dev        # browser tests against your running dev environment
+./scripts/run-tests.sh qa acc         # the promotion QA gate, locally in Docker
+```
+The first run creates `.venv` with pytest and Playwright.
+
+### Adding a test
+- Logic or API change: add a test in `tests/unit/test_<service>.py`. Use the `load_service` fixture to start a service with the environment settings you need.
+- New screen or flow: add a test in `tests/e2e/test_storefront.py`. Use the `store` fixture (signed in when needed, menu loaded). Mark environment-specific tests with `@pytest.mark.only_env("dev")` or `@pytest.mark.only_env("acc", "prod")`.

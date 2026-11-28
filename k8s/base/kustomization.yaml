@@ -22,3 +22,4 @@ resources:
   - service-menu-service.yaml
   - service-order-service.yaml
   - ingress.yaml
+  - smoke-test.yaml

@@ -15,7 +15,13 @@ LOGIN_REQUIRED = os.getenv("LOGIN_REQUIRED", "false").lower() == "true"
 app = Flask(__name__)
 # Signs the session cookie. Set SECRET_KEY to keep sign-ins across pod restarts; otherwise a random key is used.
 app.secret_key = os.getenv("SECRET_KEY") or secrets.token_hex(32)
-app.config.update(SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE="Lax")
+app.config.update(
+    SESSION_COOKIE_HTTPONLY=True,
+    SESSION_COOKIE_SAMESITE="Lax",
+    # Only send the session cookie over HTTPS in deployed environments.
+    # Keeps plain-HTTP local dev working while securing staging and prod.
+    SESSION_COOKIE_SECURE=APP_ENV not in ("local",),
+)
 
 OPEN_ENDPOINTS = {"login", "logout", "healthz", "ready", "static"}
 PHONE_RE = re.compile(r"^[6-9]\d{9}$")

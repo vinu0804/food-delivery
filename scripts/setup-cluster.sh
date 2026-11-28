@@ -90,6 +90,8 @@ for env in "${ENVS[@]}"; do
     # Argo CD owns this environment: manifests come from Git, so don't apply them here
     ok "Managed by Argo CD (app food-delivery-$env): manifests sync from Git"
   else
+  # Jobs can't be changed in place: remove the previous smoke test so the new one is created
+  kubectl -n "$ns" delete job "smoke-test-$env" --ignore-not-found >/dev/null
   for attempt in 1 2 3 4 5 6; do
     if kubectl apply -k "$ROOT/k8s/environments/$env" >/dev/null 2>/tmp/fd-apply.err; then
       break

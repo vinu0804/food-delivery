@@ -99,11 +99,13 @@
     resize(); addEventListener("resize", resize);
 
     let t = 0;
+    let rafId = null;
     const frame = () => {
       t += 0.016;
       drawClouds(); drawStars(t);
       const { ctx, W, H } = snow; ctx.clearRect(0, 0, W, H);
       emitSparks();
+      // Reverse iteration so splice() inside the loop does not skip elements.
       for (let i = sparks.length - 1; i >= 0; i--) { const p = sparks[i]; p.x += p.vx; p.y += p.vy; p.life -= 0.012;
         if (p.life <= 0) { sparks.splice(i, 1); continue; }
         ctx.globalAlpha = p.life * (0.6 + 0.4 * Math.sin(t * 20 + i)); ctx.fillStyle = p.gold ? "#FFE08A" : "#A9D8FF";
@@ -119,8 +121,16 @@
         else ctx.fillStyle = `rgba(255,255,255,${f.a})`;
         ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, 6.28); ctx.fill();
       }
-      if (!still) requestAnimationFrame(frame);
+      if (!still) rafId = requestAnimationFrame(frame);
     };
+    // Pause animation when the tab is hidden to save CPU / battery on mobile.
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) {
+        if (rafId !== null) { cancelAnimationFrame(rafId); rafId = null; }
+      } else if (!still && rafId === null) {
+        rafId = requestAnimationFrame(frame);
+      }
+    });
     frame();
   }
 })();

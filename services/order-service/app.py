@@ -3,6 +3,10 @@
 Orders are kept in memory per pod. That is fine for a demo; with several
 replicas, GET /api/orders/<id> only finds orders placed on the same pod.
 Swap ORDERS for Redis/Postgres before treating this as a real system.
+
+Memory guard: the dict is capped at MAX_ORDERS entries (oldest evicted first)
+and entries older than ORDER_TTL_HOURS are pruned on each POST, so the pod
+does not grow without bound during long-running demo sessions.
 """
 import os
 import threading
@@ -15,10 +19,29 @@ APP_ENV = os.getenv("APP_ENV", "local")
 SERVICE_NAME = "order-service"
 POD_NAME = os.getenv("POD_NAME", "unknown")
 
+# In-memory order store: capped to prevent unbounded growth in long demo sessions.
+MAX_ORDERS = int(os.getenv("MAX_ORDERS", "500"))
+ORDER_TTL_HOURS = int(os.getenv("ORDER_TTL_HOURS", "4"))
+
 app = Flask(__name__)
 
 ORDERS: dict[str, dict] = {}
 _lock = threading.Lock()
+
+
+def _evict_old_orders():
+    """Remove orders older than ORDER_TTL_HOURS and evict the oldest if over MAX_ORDERS.
+    Must be called with _lock already held.
+    """
+    cutoff = datetime.now(timezone.utc) - timedelta(hours=ORDER_TTL_HOURS)
+    stale = [oid for oid, o in ORDERS.items()
+             if datetime.fromisoformat(o["created_at"]) < cutoff]
+    for oid in stale:
+        del ORDERS[oid]
+    # If still over the cap, drop the oldest entries first.
+    while len(ORDERS) >= MAX_ORDERS:
+        oldest = min(ORDERS, key=lambda oid: ORDERS[oid]["created_at"])
+        del ORDERS[oldest]
 
 
 def _validate(payload):
@@ -64,6 +87,7 @@ def create_order():
         "handled_by": POD_NAME,
     }
     with _lock:
+        _evict_old_orders()
         ORDERS[order["order_id"]] = order
     return jsonify(order), 201
 

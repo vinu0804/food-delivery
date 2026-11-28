@@ -9,6 +9,8 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 NS="food-delivery-${ENV}"
 
 kubectl create namespace "$NS" --dry-run=client -o yaml | kubectl apply -f -
+# Jobs can't be changed in place: remove the previous smoke test so the new one is created
+kubectl -n "$NS" delete job "smoke-test-${ENV}" --ignore-not-found >/dev/null
 kubectl apply -k "${ROOT}/k8s/environments/${ENV}"
 
 for d in frontend menu-service order-service; do

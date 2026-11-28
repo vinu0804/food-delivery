@@ -1,0 +1,70 @@
+import pytest
+
+
+@pytest.fixture
+def dev(load_service):
+    return load_service("frontend", APP_ENV="dev", LOGIN_REQUIRED="true").app.test_client()
+
+
+@pytest.fixture
+def acc(load_service):
+    return load_service("frontend", APP_ENV="acc", LOGIN_REQUIRED="false").app.test_client()
+
+
+def sign_in(client, name="Vinu Mohandas", phone="98765 43210"):
+    return client.post("/login", data={"name": name, "phone": phone})
+
+
+# ---- dev: sign-in required, Christmas design ----
+def test_dev_redirects_to_login(dev):
+    r = dev.get("/")
+    assert r.status_code == 302 and r.headers["Location"].endswith("/login")
+
+
+@pytest.mark.parametrize("path", ["/healthz", "/ready", "/login"])
+def test_dev_probes_and_login_are_open(dev, path):
+    assert dev.get(path).status_code == 200
+
+
+@pytest.mark.parametrize("name,phone,error", [
+    ("V", "9876543210", "Enter your name"),
+    ("Vinu", "12345", "10-digit mobile number"),
+    ("Vinu", "5876543210", "10-digit mobile number"),
+])
+def test_dev_login_validation(dev, name, phone, error):
+    r = sign_in(dev, name, phone)
+    assert r.status_code == 400
+    assert error in r.get_data(as_text=True)
+
+
+def test_dev_sign_in_shows_christmas_landing(dev):
+    r = sign_in(dev)
+    assert r.status_code == 302 and r.headers["Location"].endswith("/")
+    page = dev.get("/").get_data(as_text=True)
+    assert 'data-theme="christmas"' in page
+    assert 'id="countdown"' in page
+    assert "Hi, Vinu" in page
+    assert '"phone": "9876543210"' in page            # checkout is pre-filled
+
+
+def test_dev_sign_out(dev):
+    sign_in(dev)
+    assert dev.get("/logout").headers["Location"].endswith("/login")
+    assert dev.get("/").status_code == 302
+
+
+def test_dev_config(dev):
+    assert dev.get("/config.json").status_code == 302    # behind sign-in
+    sign_in(dev)
+    assert dev.get("/config.json").json == {"environment": "dev", "theme": "christmas"}
+
+
+# ---- acc: open, normal design ----
+def test_acc_is_open_with_normal_design(acc):
+    r = acc.get("/")
+    assert r.status_code == 200
+    page = r.get_data(as_text=True)
+    assert 'data-theme="default"' in page
+    assert 'id="countdown"' not in page
+    assert "Hot food at your door" in page
+    assert acc.get("/config.json").json == {"environment": "acc", "theme": "default"}

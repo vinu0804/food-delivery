@@ -1,0 +1,109 @@
+# Every push to main that changes service code:
+#   0. runs the unit and API tests (nothing is built if they fail)
+#   1. builds the three images (amd64 + arm64, so they run on Apple-silicon kind too)
+#   2. pushes them to GitHub Container Registry as ghcr.io/<owner>/food-delivery-<service>:sha-<commit>
+#   3. points the dev overlay at the new tag and commits it -> Argo CD deploys dev automatically
+name: Build and deploy to dev
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "services/**"
+      - "tests/unit/**"
+      - ".github/workflows/build-deploy-dev.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  packages: write
+
+concurrency:
+  group: build-deploy-dev
+  cancel-in-progress: false
+
+jobs:
+  unit:
+    name: Unit and API tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r tests/requirements.txt
+      - run: pytest tests/unit -q
+
+  build:
+    name: Build ${{ matrix.service }}
+    needs: unit
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: true
+      matrix:
+        service: [frontend, menu-service, order-service]
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Work out image name and tag
+        id: img
+        run: |
+          owner="${GITHUB_REPOSITORY_OWNER,,}"
+          echo "name=ghcr.io/${owner}/food-delivery-${{ matrix.service }}" >> "$GITHUB_OUTPUT"
+          echo "tag=sha-${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push
+        uses: docker/build-push-action@v6
+        with:
+          context: services/${{ matrix.service }}
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: |
+            ${{ steps.img.outputs.name }}:${{ steps.img.outputs.tag }}
+            ${{ steps.img.outputs.name }}:dev
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+          cache-from: type=gha,scope=${{ matrix.service }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.service }}
+
+  deploy-dev:
+    name: Point dev at the new images
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: main
+
+      - name: Update image tags in the dev overlay
+        run: |
+          owner="${GITHUB_REPOSITORY_OWNER,,}"
+          python3 scripts/set-images.py set k8s/environments/dev/kustomization.yaml "ghcr.io/${owner}" "sha-${GITHUB_SHA::7}"
+          sed -n '/^images:/,/^$/p' k8s/environments/dev/kustomization.yaml
+
+      - name: Check the dev manifests still render
+        run: kubectl kustomize k8s/environments/dev > /dev/null
+
+      - name: Commit and push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add k8s/environments/dev/kustomization.yaml
+          if git diff --cached --quiet; then echo "dev already on this tag"; exit 0; fi
+          git commit -m "deploy(dev): images sha-${GITHUB_SHA::7}"
+          for attempt in 1 2 3; do
+            git pull --rebase origin main && git push origin HEAD:main && exit 0
+            sleep 5
+          done
+          exit 1

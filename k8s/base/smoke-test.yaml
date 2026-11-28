@@ -1,0 +1,104 @@
+# Post-deploy smoke test. Argo CD runs it after every sync of an environment (PostSync hook);
+# if any check fails, the sync is marked Failed in Argo CD. Uses the frontend image (it has Python),
+# so it always runs the same release that was just deployed.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: smoke-test
+  labels:
+    app.kubernetes.io/name: smoke-test
+    app.kubernetes.io/part-of: food-delivery
+  annotations:
+    argocd.argoproj.io/hook: PostSync
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+spec:
+  backoffLimit: 1
+  activeDeadlineSeconds: 240
+  ttlSecondsAfterFinished: 86400
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: smoke-test
+        app.kubernetes.io/part-of: food-delivery
+    spec:
+      restartPolicy: Never
+      imagePullSecrets:
+        - name: ghcr-pull
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: smoke-test
+          image: food-delivery/frontend:1.0.0
+          imagePullPolicy: IfNotPresent
+          envFrom:
+            - configMapRef:
+                name: food-delivery-config
+          resources:
+            requests: { cpu: 20m, memory: 32Mi }
+            limits: { cpu: 200m, memory: 96Mi }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          command: ["python3", "-c"]
+          args:
+            - |
+              import json, os, sys, time, urllib.error, urllib.request
+
+              env = os.environ["APP_ENV"]
+              login_required = os.environ.get("LOGIN_REQUIRED", "false") == "true"
+              url = lambda service, path: f"http://{service}-{env}{path}"
+
+              class NoRedirect(urllib.request.HTTPRedirectHandler):
+                  def redirect_request(self, *args, **kwargs):
+                      return None
+              opener = urllib.request.build_opener(NoRedirect)
+
+              def call(address, payload=None):
+                  data = json.dumps(payload).encode() if payload is not None else None
+                  req = urllib.request.Request(address, data=data, headers={"Content-Type": "application/json"})
+                  try:
+                      with opener.open(req, timeout=5) as r:
+                          return r.status, r.read().decode()
+                  except urllib.error.HTTPError as e:
+                      return e.code, e.read().decode()
+
+              results = []
+              def check(name, ok, detail=""):
+                  print(("PASS  " if ok else "FAIL  ") + name + (f"  ({detail})" if detail else ""), flush=True)
+                  results.append(ok)
+
+              print(f"Smoke test for environment: {env}", flush=True)
+              for attempt in range(40):
+                  try:
+                      if all(call(url(s, "/ready"))[0] == 200 for s in ("frontend", "menu-service", "order-service")):
+                          break
+                  except Exception:
+                      pass
+                  time.sleep(3)
+
+              status, body = call(url("menu-service", "/api/menu"))
+              menu = json.loads(body) if status == 200 else {}
+              items = menu.get("items", [])
+              check("menu-service returns the menu", status == 200 and len(items) >= 13, f"HTTP {status}, {len(items)} items")
+              check("menu reports this environment", menu.get("environment") == env, menu.get("environment"))
+              has_xmas = any(i["category"].startswith("Christmas") for i in items)
+              check("Christmas items only in dev", has_xmas == (env == "dev"), f"christmas items: {has_xmas}")
+
+              status, body = call(url("order-service", "/api/orders"), {"customer": "smoke-test", "items": [{"id": 1}]})
+              order = json.loads(body) if status == 201 else {}
+              check("order-service confirms an order", order.get("status") == "CONFIRMED", f"HTTP {status}")
+
+              status, _ = call(url("frontend", "/healthz"))
+              check("frontend is healthy", status == 200, f"HTTP {status}")
+              status, _ = call(url("frontend", "/"))
+              expected = 302 if login_required else 200
+              check("frontend serves the store" + (" (sign-in first)" if login_required else ""), status == expected, f"HTTP {status}")
+
+              passed = sum(results)
+              print(f"{passed}/{len(results)} checks passed", flush=True)
+              sys.exit(0 if all(results) else 1)
