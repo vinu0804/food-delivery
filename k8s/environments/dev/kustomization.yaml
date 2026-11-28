@@ -1,0 +1,35 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: food-delivery-dev
+nameSuffix: -dev
+
+labels:
+  - pairs:
+      app.kubernetes.io/environment: dev
+    includeSelectors: false
+
+resources:
+  - ../../base
+
+images:
+  - name: food-delivery/frontend
+    newTag: 1.0.0
+  - name: food-delivery/menu-service
+    newTag: 1.0.0
+  - name: food-delivery/order-service
+    newTag: 1.0.0
+
+patches:
+  # APP_ENV override for every Deployment
+  - path: patches.yaml
+  # Ingress host for this environment
+  - target:
+      group: networking.k8s.io
+      version: v1
+      kind: Ingress
+      name: food-delivery
+    patch: |-
+      - op: add
+        path: /spec/rules/0/host
+        value: dev.food-delivery.local

@@ -1,0 +1,22 @@
+# Helm values for the official Argo CD chart (argo/argo-cd), tuned for the local kind cluster.
+global:
+  domain: argocd.food-delivery.local
+
+configs:
+  params:
+    # TLS is not terminated locally; the nginx ingress serves Argo CD over plain HTTP
+    server.insecure: true
+  cm:
+    # Refresh Git every 60s (default is 180s) so pushes show up quickly in the local demo
+    timeout.reconciliation: 60s
+
+server:
+  ingress:
+    enabled: true
+    ingressClassName: nginx
+
+# Not needed locally: SSO (Dex) and notifications
+dex:
+  enabled: false
+notifications:
+  enabled: false

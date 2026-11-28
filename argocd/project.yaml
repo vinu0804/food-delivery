@@ -1,0 +1,20 @@
+# Argo CD project: limits the food-delivery apps to this repo and the three food-delivery namespaces.
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: food-delivery
+  namespace: argocd
+spec:
+  description: QuickBite food delivery (dev, acc, prod)
+  sourceRepos:
+    - ${REPO_URL}
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: food-delivery-dev
+    - server: https://kubernetes.default.svc
+      namespace: food-delivery-acc
+    - server: https://kubernetes.default.svc
+      namespace: food-delivery-prod
+  clusterResourceWhitelist:
+    - group: ""
+      kind: Namespace

@@ -1,0 +1,13 @@
+{# Night-sky scene shared by the landing hero and the login page #}
+    <div class="photo-hero" aria-hidden="true">
+      {% if hero_video %}
+      <video class="photo-media" src="{{ hero_video }}"{% if hero_image %} poster="{{ hero_image }}"{% endif %} autoplay muted loop playsinline></video>
+      {% elif hero_image %}
+      <img class="photo-media" src="{{ hero_image }}"{% if hero_image_4k %} srcset="{{ hero_image }} 1920w, {{ hero_image_4k }} 3840w" sizes="100vw"{% endif %} alt="" decoding="async" fetchpriority="high">
+      {% endif %}
+      {% if not hero_image and not hero_video %}<canvas id="star-canvas" class="fx"></canvas>{% endif %}
+      <canvas id="cloud-canvas" class="fx"></canvas>
+      <div class="photo-shade"></div>
+      {% if santa_image %}<img class="santa-fly" id="santa-fly" src="{{ santa_image }}" alt="">{% endif %}
+      <canvas id="snow-canvas" class="fx"></canvas>
+    </div>

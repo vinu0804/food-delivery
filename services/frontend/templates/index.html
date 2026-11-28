@@ -1,0 +1,696 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="{{ theme }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% if theme == "christmas" %}QuickBite: Christmas feasts delivered{% else %}QuickBite: food delivered hot{% endif %}</title>
+  <meta name="description" content="Order biryani, dosa, curries and more from QuickBite. Delivered in about 35 minutes.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='50' fill='%23F4B400'/><text x='50' y='68' font-size='54' text-anchor='middle'>🛵</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  {% if theme == "christmas" %}<link rel="stylesheet" href="{{ url_for('static', filename='sky.css') }}">{% endif %}
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --leaf: #14532D;
+      --leaf-deep: #0D3B20;
+      --leaf-soft: #E4EFE6;
+      --turmeric: #F4B400;
+      --rice: #FBFAF5;
+      --ink: #1C2321;
+      --ink-soft: #5B6460;
+      --line: #E3E2DA;
+      --chili: #D2462B;
+      --chili-deep: #B2381F;
+      --nonveg: #8B3A1E;
+      --white: #FFFFFF;
+      --display: "Bricolage Grotesque", "Avenir Next", "Segoe UI", sans-serif;
+      --body: "Figtree", -apple-system, "Segoe UI", Roboto, sans-serif;
+      --r-sm: 8px; --r-md: 14px; --r-lg: 22px;
+    }
+    * { box-sizing: border-box; }
+    html { -webkit-text-size-adjust: 100%; }
+    body { margin: 0; font-family: var(--body); font-size: 16px; line-height: 1.5; color: var(--ink); background: var(--rice); }
+    button, input, textarea { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+    :focus-visible { outline: 3px solid var(--turmeric); outline-offset: 2px; }
+    .wrap { max-width: 1180px; margin: 0 auto; padding: 0 24px; }
+    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+    /* ---------- header ---------- */
+    .topbar { position: sticky; top: 0; z-index: 30; background: var(--white); border-bottom: 1px solid var(--line); }
+    .topbar .wrap { display: flex; align-items: center; gap: 20px; height: 72px; }
+    .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--leaf); font-family: var(--display); font-weight: 800; font-size: 26px; letter-spacing: -0.02em; }
+    .brand-mark { width: 38px; height: 38px; border-radius: 50%; background: var(--turmeric); display: grid; place-items: center; font-size: 20px; }
+    .deliver { display: flex; flex-direction: column; font-size: 13px; color: var(--ink-soft); padding-left: 20px; border-left: 1px solid var(--line); line-height: 1.25; }
+    .deliver strong { color: var(--ink); font-size: 15px; font-weight: 700; }
+    .signout { color: var(--chili); font-weight: 700; font-size: 14px; text-decoration: none; }
+    .signout:hover { text-decoration: underline; }
+    .search { flex: 1; max-width: 420px; margin-left: auto; position: relative; }
+    .search input { width: 100%; height: 44px; border: 1px solid var(--line); border-radius: 999px; padding: 0 16px 0 42px; background: var(--rice); }
+    .search input:focus { border-color: var(--leaf); outline: none; box-shadow: 0 0 0 3px var(--leaf-soft); }
+    .search svg { position: absolute; left: 15px; top: 13px; color: var(--ink-soft); }
+    .env-pill { font-size: 12px; font-weight: 700; padding: 5px 10px; border-radius: 999px; color: var(--white); white-space: nowrap; }
+    .env-dev { background: #2A7F62; } .env-acc { background: #B7791F; } .env-prod { background: #B42318; } .env-local { background: #6B7280; }
+    .cart-btn { display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 18px; border: 0; border-radius: 999px; background: var(--leaf); color: var(--white); font-weight: 700; }
+    .cart-btn:hover { background: var(--leaf-deep); }
+    .cart-count { min-width: 24px; height: 24px; border-radius: 12px; background: var(--turmeric); color: var(--ink); font-size: 13px; display: grid; place-items: center; padding: 0 6px; }
+
+    /* ---------- hero ---------- */
+    .hero { background: var(--leaf); color: var(--white); overflow: hidden; }
+    .hero .wrap { display: grid; grid-template-columns: 1.1fr 0.9fr; align-items: center; gap: 32px; padding-top: 56px; padding-bottom: 56px; }
+    .hero h1 { font-family: var(--display); font-weight: 800; font-size: clamp(40px, 5.6vw, 72px); line-height: 0.98; letter-spacing: -0.035em; margin: 0 0 20px; max-width: 12ch; }
+    .hero p { font-size: 19px; color: #CFE3D4; max-width: 44ch; margin: 0 0 28px; }
+    .hero-actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+    .btn-primary { height: 52px; padding: 0 26px; border: 0; border-radius: 999px; background: var(--turmeric); color: var(--ink); font-weight: 700; font-size: 17px; }
+    .btn-primary:hover { background: #FFC61A; }
+    .hero-facts { display: flex; gap: 28px; margin-top: 36px; color: #CFE3D4; font-size: 15px; }
+    .hero-facts b { display: block; color: var(--white); font-family: var(--display); font-size: 24px; font-weight: 700; }
+    .thali { position: relative; aspect-ratio: 1; max-width: 440px; justify-self: center; width: 100%; }
+    .thali-plate { position: absolute; inset: 6%; border-radius: 50%; background: #E9E4D4; box-shadow: inset 0 0 0 14px #D9D2BC, 0 30px 60px rgba(0,0,0,.25); }
+    .thali-bowl { position: absolute; width: 27%; aspect-ratio: 1; border-radius: 50%; background: var(--white); box-shadow: inset 0 -6px 0 #EDEAE0, 0 6px 14px rgba(0,0,0,.12); display: grid; place-items: center; font-size: clamp(30px, 4.4vw, 52px); }
+    .thali-bowl:nth-child(2) { top: 14%; left: 36%; } .thali-bowl:nth-child(3) { top: 34%; left: 14%; }
+    .thali-bowl:nth-child(4) { top: 34%; right: 14%; } .thali-bowl:nth-child(5) { bottom: 14%; left: 24%; }
+    .thali-bowl:nth-child(6) { bottom: 14%; right: 24%; }
+    .thali-center { position: absolute; top: 38%; left: 38%; width: 24%; aspect-ratio: 1; display: grid; place-items: center; font-size: clamp(34px, 5vw, 60px); }
+
+    /* ---------- filters ---------- */
+    .filters { position: sticky; top: var(--header-h, 72px); z-index: 20; background: var(--rice); border-bottom: 1px solid var(--line); }
+    .filters .wrap { display: flex; align-items: center; gap: 16px; height: 68px; }
+    .chips { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; flex: 1; padding: 4px 2px; }
+    .chips::-webkit-scrollbar { display: none; }
+    .chip { flex: none; height: 38px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--line); background: var(--white); font-weight: 600; font-size: 15px; }
+    .chip:hover { border-color: var(--leaf); }
+    .chip[aria-pressed="true"] { background: var(--ink); color: var(--white); border-color: var(--ink); }
+    .veg-toggle { flex: none; display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 15px; cursor: pointer; user-select: none; }
+    .veg-toggle input { appearance: none; width: 44px; height: 26px; border-radius: 13px; background: #CFCDC4; position: relative; margin: 0; cursor: pointer; transition: background .15s; }
+    .veg-toggle input::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: var(--white); transition: transform .15s; }
+    .veg-toggle input:checked { background: #2E8B3E; }
+    .veg-toggle input:checked::after { transform: translateX(18px); }
+
+    /* ---------- menu ---------- */
+    main { padding: 36px 0 80px; scroll-margin-top: calc(var(--header-h, 72px) + 68px); }
+    .section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin-bottom: 22px; }
+    .section-head h2 { font-family: var(--display); font-weight: 800; font-size: 34px; letter-spacing: -0.025em; margin: 0; }
+    .section-head span { color: var(--ink-soft); }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 22px; }
+    .dish { background: var(--white); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 18px; display: flex; flex-direction: column; }
+    .plate { --plate: #F3E3B5; position: relative; aspect-ratio: 16 / 10; border-radius: var(--r-md); background: var(--plate); display: grid; place-items: center; margin-bottom: 16px; overflow: hidden; }
+    .plate::before { content: ""; position: absolute; width: 62%; aspect-ratio: 1; border-radius: 50%; background: rgba(255,255,255,.55); box-shadow: inset 0 0 0 10px rgba(255,255,255,.45); }
+    .plate .food { position: relative; font-size: 76px; line-height: 1; filter: drop-shadow(0 8px 10px rgba(0,0,0,.18)); }
+    .badge-popular { position: absolute; top: 10px; left: 10px; background: var(--ink); color: var(--white); font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 999px; }
+    .dish-title { display: flex; gap: 10px; align-items: flex-start; }
+    .dish h3 { font-family: var(--display); font-weight: 700; font-size: 20px; line-height: 1.2; letter-spacing: -0.01em; margin: 0; }
+    .diet { flex: none; width: 16px; height: 16px; border: 2px solid; border-radius: 3px; display: grid; place-items: center; margin-top: 4px; }
+    .diet::after { content: ""; width: 7px; height: 7px; }
+    .diet.veg { border-color: #2E8B3E; } .diet.veg::after { background: #2E8B3E; border-radius: 50%; }
+    .diet.nonveg { border-color: var(--nonveg); } .diet.nonveg::after { width: 0; height: 0; border-left: 4.5px solid transparent; border-right: 4.5px solid transparent; border-bottom: 8px solid var(--nonveg); }
+    .dish p { color: var(--ink-soft); font-size: 14.5px; margin: 8px 0 14px; flex: 1; }
+    .meta { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; font-size: 14px; color: var(--ink-soft); margin-bottom: 14px; }
+    .meta > span { white-space: nowrap; }
+    .rating { color: var(--white); background: #2E8B3E; font-weight: 700; padding: 1px 8px; border-radius: 6px; font-size: 13px; }
+    .dish-foot { display: flex; align-items: center; justify-content: space-between; padding-top: 14px; border-top: 1px dashed var(--line); }
+    .price { font-family: var(--display); font-weight: 700; font-size: 22px; }
+    .add { height: 40px; min-width: 96px; padding: 0 18px; border-radius: 10px; border: 2px solid var(--chili); background: var(--white); color: var(--chili); font-weight: 800; }
+    .add:hover { background: #FDF0EC; }
+    .stepper { display: inline-flex; align-items: center; height: 40px; min-width: 96px; border-radius: 10px; background: var(--chili); color: var(--white); font-weight: 800; }
+    .stepper button { width: 34px; height: 40px; border: 0; background: none; color: inherit; font-size: 20px; line-height: 1; }
+    .stepper button:hover { background: var(--chili-deep); }
+    .stepper button:first-child { border-radius: 10px 0 0 10px; } .stepper button:last-child { border-radius: 0 10px 10px 0; }
+    .stepper output { flex: 1; text-align: center; min-width: 22px; }
+    .empty { grid-column: 1 / -1; text-align: center; padding: 60px 20px; color: var(--ink-soft); background: var(--white); border: 1px dashed var(--line); border-radius: var(--r-lg); }
+    .empty strong { display: block; color: var(--ink); font-size: 18px; margin-bottom: 4px; }
+    .load-error { grid-column: 1 / -1; background: #FDECEA; color: #8A1C1C; border-radius: var(--r-md); padding: 18px 20px; }
+    .skeleton { height: 360px; border-radius: var(--r-lg); background: linear-gradient(90deg, #EFEEE7 0%, #F7F6F1 50%, #EFEEE7 100%); background-size: 200% 100%; animation: shimmer 1.2s infinite linear; }
+    @keyframes shimmer { to { background-position: -200% 0; } }
+
+    /* ---------- footer ---------- */
+    footer { background: var(--ink); color: #B8BFBB; font-size: 14px; }
+    footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 16px; padding-top: 28px; padding-bottom: 28px; }
+    footer strong { color: var(--white); font-family: var(--display); font-size: 18px; }
+
+    /* ---------- floating cart bar (mobile + quick access) ---------- */
+    .cart-bar { position: fixed; left: 50%; bottom: 20px; transform: translate(-50%, 140%); z-index: 25; width: min(560px, calc(100% - 32px)); background: var(--chili); color: var(--white); border: 0; border-radius: 16px; padding: 14px 20px; display: flex; justify-content: space-between; align-items: center; text-align: left; font-weight: 700; box-shadow: 0 14px 30px rgba(178,56,31,.35); transition: transform .25s ease; }
+    .cart-bar.show { transform: translate(-50%, 0); }
+    .cart-bar small { display: block; font-weight: 500; opacity: .85; }
+
+    /* ---------- drawer ---------- */
+    .scrim { position: fixed; inset: 0; background: rgba(20, 28, 24, .5); z-index: 40; opacity: 0; pointer-events: none; transition: opacity .2s; }
+    .scrim.open { opacity: 1; pointer-events: auto; }
+    .drawer { position: fixed; top: 0; right: 0; bottom: 0; width: min(440px, 100%); background: var(--rice); z-index: 50; display: flex; flex-direction: column; transform: translateX(100%); transition: transform .25s ease; }
+    .drawer.open { transform: none; }
+    .drawer-head { display: flex; align-items: center; justify-content: space-between; padding: 20px 24px; background: var(--white); border-bottom: 1px solid var(--line); }
+    .drawer-head h2 { font-family: var(--display); font-size: 24px; margin: 0; }
+    .icon-btn { width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--line); background: var(--white); font-size: 20px; line-height: 1; }
+    .drawer-body { flex: 1; overflow-y: auto; padding: 20px 24px; }
+    .panel { background: var(--white); border: 1px solid var(--line); border-radius: var(--r-md); padding: 16px; margin-bottom: 16px; }
+    .panel h3 { font-size: 15px; margin: 0 0 12px; }
+    .cart-line { display: grid; grid-template-columns: 16px 1fr auto; gap: 10px; align-items: center; padding: 10px 0; }
+    .cart-line + .cart-line { border-top: 1px solid var(--line); }
+    .cart-line .name { font-weight: 600; font-size: 15px; line-height: 1.3; }
+    .cart-line .each { font-size: 13px; color: var(--ink-soft); }
+    .cart-line .right { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+    .cart-line .stepper { height: 32px; min-width: 84px; }
+    .cart-line .stepper button { height: 32px; width: 28px; font-size: 17px; }
+    .bill-row { display: flex; justify-content: space-between; font-size: 15px; padding: 4px 0; color: var(--ink-soft); }
+    .bill-row.total { color: var(--ink); font-weight: 800; font-size: 17px; border-top: 1px solid var(--line); margin-top: 8px; padding-top: 12px; }
+    .free { color: #2E8B3E; font-weight: 700; }
+    .hint { font-size: 13px; background: var(--leaf-soft); color: var(--leaf); padding: 8px 12px; border-radius: var(--r-sm); margin-top: 10px; }
+    .field { display: block; margin-bottom: 12px; }
+    .field span { display: block; font-size: 13px; font-weight: 600; margin-bottom: 4px; }
+    .field input, .field textarea { width: 100%; border: 1px solid var(--line); border-radius: var(--r-sm); padding: 10px 12px; background: var(--white); }
+    .field textarea { resize: vertical; min-height: 70px; }
+    .field input:focus, .field textarea:focus { outline: none; border-color: var(--leaf); box-shadow: 0 0 0 3px var(--leaf-soft); }
+    .field input[aria-invalid="true"], .field textarea[aria-invalid="true"] { border-color: var(--chili); }
+    .pay-note { font-size: 13px; color: var(--ink-soft); display: flex; gap: 8px; align-items: center; }
+    .drawer-foot { padding: 16px 24px 24px; background: var(--white); border-top: 1px solid var(--line); }
+    .btn-order { width: 100%; height: 54px; border: 0; border-radius: 14px; background: var(--chili); color: var(--white); font-weight: 800; font-size: 17px; display: flex; justify-content: space-between; align-items: center; padding: 0 20px; }
+    .btn-order:hover { background: var(--chili-deep); }
+    .btn-order:disabled { background: #D9A497; cursor: not-allowed; }
+    .form-error { color: #8A1C1C; background: #FDECEA; font-size: 14px; border-radius: var(--r-sm); padding: 10px 12px; margin-bottom: 12px; }
+    .cart-empty { text-align: center; padding: 48px 12px; color: var(--ink-soft); }
+    .cart-empty .big { font-size: 56px; }
+    .cart-empty strong { display: block; color: var(--ink); font-size: 18px; margin: 8px 0 4px; }
+
+    /* ---------- tracking dialog ---------- */
+    .track { position: fixed; inset: 0; z-index: 60; display: none; place-items: center; padding: 20px; background: rgba(20, 28, 24, .6); }
+    .track.open { display: grid; }
+    .track-card { width: min(520px, 100%); background: var(--white); border-radius: var(--r-lg); overflow: hidden; }
+    .track-top { background: var(--leaf); color: var(--white); padding: 28px; }
+    .track-top h2 { font-family: var(--display); font-size: 30px; line-height: 1.1; letter-spacing: -0.02em; margin: 0 0 6px; }
+    .track-top p { margin: 0; color: #CFE3D4; }
+    .eta { display: flex; align-items: baseline; gap: 8px; margin-top: 18px; }
+    .eta b { font-family: var(--display); font-size: 44px; line-height: 1; color: var(--turmeric); }
+    .steps { list-style: none; margin: 0; padding: 24px 28px 8px; counter-reset: step; }
+    .steps li { position: relative; padding: 0 0 22px 44px; color: var(--ink-soft); }
+    .steps li::before { counter-increment: step; content: counter(step); position: absolute; left: 0; top: -2px; width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--line); background: var(--white); display: grid; place-items: center; font-size: 13px; font-weight: 700; color: var(--ink-soft); }
+    .steps li:not(:last-child)::after { content: ""; position: absolute; left: 13px; top: 28px; bottom: 0; width: 2px; background: var(--line); }
+    .steps li strong { display: block; color: inherit; font-size: 16px; }
+    .steps li.done, .steps li.current { color: var(--ink); }
+    .steps li.done::before { content: "✓"; background: #2E8B3E; border-color: #2E8B3E; color: var(--white); }
+    .steps li.done::after { background: #2E8B3E; }
+    .steps li.current::before { border-color: var(--chili); color: var(--chili); box-shadow: 0 0 0 4px #FBE3DD; }
+    .track-foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 16px 28px 24px; font-size: 14px; color: var(--ink-soft); }
+    .track-foot code { font-weight: 700; color: var(--ink); font-family: inherit; }
+    .btn-ghost { height: 44px; padding: 0 18px; border-radius: 12px; border: 1px solid var(--line); background: var(--white); font-weight: 700; }
+
+    /* ---------- Christmas theme (APP_THEME=christmas) ---------- */
+    [data-theme="christmas"] {
+      --leaf: #163E74;          /* winter-night blue */
+      --leaf-deep: #0E2B55;
+      --leaf-soft: #E1EBF7;
+      --turmeric: #F2C14E;      /* gold */
+      --chili: #C8102E;         /* Christmas red */
+      --chili-deep: #A00D25;
+      --rice: #F5F8FC;          /* icy white */
+      --xmas-night: #071631;
+    }
+    [data-theme="christmas"] .topbar { background: #040C1F; border-bottom: 0; }
+    [data-theme="christmas"] .brand { color: #F2F6FF; }
+    [data-theme="christmas"] .deliver { color: #8FA6C9; border-left-color: rgba(255,255,255,.14); }
+    [data-theme="christmas"] .deliver strong { color: #F2F6FF; }
+    [data-theme="christmas"] .signout { color: #FF8A98; }
+    [data-theme="christmas"] .search input { background: rgba(255,255,255,.07); border-color: rgba(255,255,255,.16); color: #F2F6FF; }
+    [data-theme="christmas"] .search input::placeholder { color: #8FA6C9; }
+    [data-theme="christmas"] .search input:focus { border-color: #7FA7E0; box-shadow: 0 0 0 3px rgba(127,167,224,.25); }
+    [data-theme="christmas"] .search svg { color: #8FA6C9; }
+    [data-theme="christmas"] .cart-btn { background: #C8102E; }
+    [data-theme="christmas"] .cart-btn:hover { background: #A00D25; }
+    .season-pill { display: none; }
+    [data-theme="christmas"] .hero .season-pill { display: inline-block; margin: 0 0 18px; padding: 6px 14px; font-size: 14px; font-weight: 600; color: #DCE8FA;
+      background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.18); border-radius: 999px; backdrop-filter: blur(4px); }
+    [data-theme="christmas"] .brand-mark { position: relative; background: #C8102E; }
+    [data-theme="christmas"] .hero {
+      position: relative;
+      background: linear-gradient(180deg, #040C1F 0%, #071737 25%, #0D2550 50%, #1A3D73 75%, #2C5C98 100%);
+    }
+    [data-theme="christmas"] .hero { min-height: calc(100vh - var(--header-h, 72px)); min-height: calc(100svh - var(--header-h, 72px)); display: flex; align-items: center; }
+    [data-theme="christmas"] .hero .wrap { position: relative; z-index: 4; width: 100%; padding-top: 56px; padding-bottom: 120px; grid-template-columns: 1fr; }
+    .scroll-cue { display: none; }
+    [data-theme="christmas"] .scroll-cue { display: flex; flex-direction: column; align-items: center; gap: 6px; position: absolute; left: 24px; bottom: 34px; z-index: 5;
+      transform: none; background: none; border: 0; color: #DCE8FA; font-weight: 600; font-size: 14px; text-shadow: 0 1px 10px rgba(4,12,31,.6); }
+    [data-theme="christmas"] .scroll-cue svg { animation: cueBob 1.8s ease-in-out infinite; }
+    @keyframes cueBob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(6px); } }
+    [data-theme="christmas"] .thali { display: none; }
+    [data-theme="christmas"] .hero h1 { color: #FFFFFF; text-shadow: 0 2px 0 rgba(0,0,0,.15); }
+    [data-theme="christmas"] .hero h1, [data-theme="christmas"] .hero p, [data-theme="christmas"] .hero-facts { text-shadow: 0 2px 18px rgba(4, 12, 31, .55); }
+    [data-theme="christmas"] .hero p, [data-theme="christmas"] .hero-facts { color: #D4E2F5; }
+    [data-theme="christmas"] .hero-facts b { color: var(--turmeric); }
+    [data-theme="christmas"] .btn-primary { background: #C8102E; color: #FFFFFF; box-shadow: 0 6px 0 #8E0B21; }
+    [data-theme="christmas"] .btn-primary:hover { background: #DA1A39; }
+    [data-theme="christmas"] .thali-plate { background: #FFFFFF; box-shadow: inset 0 0 0 14px #C8102E, inset 0 0 0 18px #F2C14E, 0 30px 60px rgba(0,0,0,.4); }
+    [data-theme="christmas"] .chip[aria-pressed="true"] { background: #C8102E; border-color: #C8102E; }
+    [data-theme="christmas"] .badge-popular { background: #163E74; }
+    [data-theme="christmas"] .cart-count { background: #F2C14E; }
+    [data-theme="christmas"] .track-top { background: var(--xmas-night); }
+    [data-theme="christmas"] footer { background: #071631; color: #C9D8EE; }
+    .festive-note { display: none; }
+    [data-theme="christmas"] .festive-note { display: block; background: #C8102E; color: #FFFFFF; text-align: center; font-size: 14.5px; font-weight: 600; padding: 9px 16px; }
+
+    @media (max-width: 900px) {
+      .deliver { display: none; }
+      .hero .wrap { grid-template-columns: 1fr; padding-top: 36px; padding-bottom: 40px; }
+      .thali { max-width: 300px; }
+    }
+    @media (max-width: 640px) {
+      .wrap { padding: 0 16px; }
+      .topbar .wrap { height: auto; flex-wrap: wrap; padding-top: 10px; padding-bottom: 12px; gap: 10px; }
+      .brand { font-size: 23px; }
+      .env-word { display: none; }
+      .cart-btn { margin-left: auto; padding: 0 14px; }
+      .search { order: 5; flex-basis: 100%; max-width: none; }
+      .cart-btn .label { display: none; }
+      .veg-toggle .label { display: none; }
+      .section-head h2 { font-size: 26px; line-height: 1.15; }
+      .hero-facts { gap: 18px; }
+      .thali { display: none; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      [data-theme="christmas"] .scroll-cue svg { animation: none !important; }
+      *, *::before, *::after { transition: none !important; animation: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap">
+      <a class="brand" href="/" aria-label="QuickBite home"><span class="brand-mark" aria-hidden="true">🛵</span>QuickBite</a>
+      <div class="deliver">{% if user %}<span>Hi, {{ user.name.split(" ")[0] }}</span><a class="signout" href="{{ url_for('logout') }}">Sign out</a>{% else %}<span>Delivering to</span><strong>Home</strong>{% endif %}</div>
+      <label class="search">
+        <span class="sr-only">Search dishes</span>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input id="search" type="search" placeholder="Search for biryani, dosa, pizza…" autocomplete="off">
+      </label>
+      <span class="env-pill env-{{ app_env }}" title="Kubernetes environment">{{ app_env }}<span class="env-word"> environment</span></span>
+      <button class="cart-btn" id="open-cart" aria-label="Open cart">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M6 6h15l-1.5 9h-12z"/><path d="M6 6 5 3H2"/><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/></svg>
+        <span class="label">Cart</span>
+        <span class="cart-count" id="cart-count" aria-live="polite">0</span>
+      </button>
+    </div>
+  </header>
+
+  <section class="hero sky-host">
+    {% if theme == "christmas" %}
+    {% include "_sky.html" %}
+    {% endif %}
+    <div class="wrap">
+      <div>
+        {% if theme == "christmas" %}
+        <p class="season-pill">❄ Christmas specials until 25 December</p>
+        <h1>Christmas dinner, delivered warm.</h1>
+        <p>Plum cake, appam with stew, roast chicken and Goan sweets join the menu for the season. Order the feast and skip the kitchen this year.</p>
+        {% else %}
+        <h1>Hot food at your door in 35 minutes.</h1>
+        <p>Biryani, dosa, tandoor, curries and desserts from our kitchen, cooked when you order and packed to travel well.</p>
+        {% endif %}
+        <div class="hero-actions">
+          <button class="btn-primary" id="browse">{% if theme == "christmas" %}See the Christmas menu{% else %}Browse the menu{% endif %}</button>
+        </div>
+        <div class="hero-facts">
+          <div><b>35 min</b>average delivery</div>
+          <div><b>₹0</b>delivery over ₹299</div>
+          <div><b>4.6★</b>from 12k orders</div>
+        </div>
+      </div>
+      {% if theme == "christmas" %}
+      <button class="scroll-cue" id="scroll-cue" type="button">See the menu
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+      </button>
+      {% endif %}
+      <div class="thali" aria-hidden="true">
+        <div class="thali-plate"></div>
+        {% if theme == "christmas" %}
+        <div class="thali-bowl">🍰</div>
+        <div class="thali-bowl">🥘</div>
+        <div class="thali-bowl">🍪</div>
+        <div class="thali-bowl">🍊</div>
+        <div class="thali-bowl">🍗</div>
+        <div class="thali-center">🎄</div>
+        {% else %}
+        <div class="thali-bowl">🍛</div>
+        <div class="thali-bowl">🍲</div>
+        <div class="thali-bowl">🥭</div>
+        <div class="thali-bowl">🍮</div>
+        <div class="thali-bowl">🍗</div>
+        <div class="thali-center">🫓</div>
+        {% endif %}
+      </div>
+    </div>
+  </section>
+
+  <nav class="filters" aria-label="Menu categories">
+    <div class="wrap">
+      <div class="chips" id="chips" role="group" aria-label="Filter by category"></div>
+      <label class="veg-toggle"><input type="checkbox" id="veg-only"><span>Veg<span class="label"> only</span></span></label>
+    </div>
+  </nav>
+
+  <main class="wrap" id="menu">
+    <div class="section-head">
+      <h2 id="menu-title">Everything on the menu</h2>
+      <span id="menu-count"></span>
+    </div>
+    <div class="grid" id="grid">
+      <div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div>
+    </div>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <div><strong>QuickBite</strong><br>{% if theme == "christmas" %}Merry Christmas from the QuickBite kitchen.{% else %}Freshly cooked, quickly delivered.{% endif %}</div>
+      <div>Kitchen open 11:00 to 23:30 daily<br>Running in the <b>{{ app_env }}</b> environment</div>
+    </div>
+  </footer>
+
+  <button class="cart-bar" id="cart-bar" aria-label="View cart">
+    <span><span id="bar-items">0 items</span><small>Taxes and delivery at checkout</small></span>
+    <span id="bar-total">View cart ₹0</span>
+  </button>
+
+  <div class="scrim" id="scrim"></div>
+  <aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="drawer-title" aria-hidden="true">
+    <div class="drawer-head">
+      <h2 id="drawer-title">Your order</h2>
+      <button class="icon-btn" id="close-cart" aria-label="Close cart">×</button>
+    </div>
+    <div class="drawer-body" id="drawer-body"></div>
+    <div class="drawer-foot" id="drawer-foot">
+      <div class="form-error" id="form-error" hidden></div>
+      <button class="btn-order" id="place-order" form="checkout" type="submit"><span>Place order</span><span id="order-total">₹0</span></button>
+    </div>
+  </aside>
+
+  <div class="track" id="track" role="dialog" aria-modal="true" aria-labelledby="track-title">
+    <div class="track-card">
+      <div class="track-top">
+        <h2 id="track-title">Order placed</h2>
+        <p id="track-sub">The kitchen has your order.</p>
+        <div class="eta"><b id="eta-min">35</b><span>minutes to your door</span></div>
+      </div>
+      <ol class="steps" id="steps">
+        <li><strong>Order confirmed</strong>The restaurant accepted your order</li>
+        <li><strong>Being prepared</strong>Your food is on the stove</li>
+        <li><strong>Out for delivery</strong>Your rider is on the way</li>
+        <li><strong>Delivered</strong>Enjoy your meal</li>
+      </ol>
+      <div class="track-foot">
+        <span>Order <code id="track-id">—</code></span>
+        <button class="btn-ghost" id="track-close">Order something else</button>
+      </div>
+    </div>
+  </div>
+
+  <script>window.QB_USER = {{ (user or {})|tojson }};</script>
+  <script>
+  (() => {
+    const DELIVERY_FEE = 40, FREE_OVER = 299, GST = 0.05;
+    const PLATE = {
+      "Biryani": "#F6D9A8", "Curries": "#F7C9A9", "South Indian": "#E8E2BF", "Tandoor": "#F4BFAE",
+      "Rolls & Wraps": "#DCE8C4", "Pizza": "#F9D3C3", "Burgers": "#F1DDB0", "Chinese": "#F3E2B8",
+      "Sushi": "#CFE3E0", "Drinks": "#FBE3A1", "Desserts": "#EBD4E0",
+      "Christmas Specials": "#F2D2CC"
+    };
+    const CHRISTMAS = document.documentElement.dataset.theme === "christmas";
+    const inr = n => "₹" + Math.round(n).toLocaleString("en-IN");
+    const $ = id => document.getElementById(id);
+
+    let menu = [];
+    const cart = new Map();
+    const state = { category: "All", vegOnly: false, query: "" };
+
+    // ---------- menu ----------
+    async function loadMenu() {
+      try {
+        const res = await fetch("/api/menu");
+        if (!res.ok) throw new Error("menu service answered HTTP " + res.status);
+        menu = (await res.json()).items;
+        renderChips();
+        renderGrid();
+      } catch (e) {
+        $("grid").innerHTML = "";
+        const box = document.createElement("div");
+        box.className = "load-error";
+        box.textContent = "The menu could not be loaded (" + e.message + "). Check that menu-service is running, then refresh the page.";
+        $("grid").appendChild(box);
+      }
+    }
+
+    function renderChips() {
+      const cats = ["All", ...new Set(menu.map(m => m.category))];
+      const wrap = $("chips");
+      wrap.innerHTML = "";
+      for (const c of cats) {
+        const b = document.createElement("button");
+        b.className = "chip";
+        b.textContent = c;
+        b.setAttribute("aria-pressed", String(c === state.category));
+        b.onclick = () => { state.category = c; renderChips(); renderGrid(); };
+        wrap.appendChild(b);
+      }
+    }
+
+    function visibleItems() {
+      const q = state.query.trim().toLowerCase();
+      return menu.filter(m =>
+        (state.category === "All" || m.category === state.category) &&
+        (!state.vegOnly || m.veg) &&
+        (!q || (m.name + " " + m.description + " " + m.category).toLowerCase().includes(q)));
+    }
+
+    function controlFor(item) {
+      const qty = cart.get(item.id) || 0;
+      if (!qty) {
+        const add = document.createElement("button");
+        add.className = "add";
+        add.textContent = "Add";
+        add.setAttribute("aria-label", "Add " + item.name);
+        add.onclick = () => setQty(item.id, 1);
+        return add;
+      }
+      const s = document.createElement("div");
+      s.className = "stepper";
+      s.innerHTML = '<button aria-label="Remove one">−</button><output></output><button aria-label="Add one">+</button>';
+      s.querySelector("output").textContent = qty;
+      s.children[0].onclick = () => setQty(item.id, qty - 1);
+      s.children[2].onclick = () => setQty(item.id, qty + 1);
+      return s;
+    }
+
+    function renderGrid() {
+      const items = visibleItems();
+      const grid = $("grid");
+      grid.innerHTML = "";
+      $("menu-title").textContent = state.category === "All" ? "Everything on the menu" : state.category;
+      $("menu-count").textContent = items.length + (items.length === 1 ? " dish" : " dishes");
+      if (!items.length) {
+        grid.innerHTML = '<div class="empty"><strong>No dishes match</strong>Try another search or category, or turn off Veg only.</div>';
+        return;
+      }
+      for (const item of items) {
+        const card = document.createElement("article");
+        card.className = "dish";
+        card.innerHTML = `
+          <div class="plate" style="--plate:${item.category === "Christmas Specials" ? (item.id % 2 ? "#F7D3D8" : "#D6E4F7") : (PLATE[item.category] || "#F3E3B5")}">
+            ${item.popular ? '<span class="badge-popular">Bestseller</span>' : ""}
+            <span class="food" aria-hidden="true">${item.emoji}</span>
+          </div>
+          <div class="dish-title"><span class="diet ${item.veg ? "veg" : "nonveg"}" title="${item.veg ? "Vegetarian" : "Non-vegetarian"}"></span><h3></h3></div>
+          <p></p>
+          <div class="meta"><span class="rating">${item.rating.toFixed(1)} ★</span><span>${item.prep_minutes} min</span><span></span></div>
+          <div class="dish-foot"><span class="price">${inr(item.price)}</span><span class="ctl"></span></div>`;
+        card.querySelector("h3").textContent = item.name;
+        card.querySelector("p").textContent = item.description;
+        card.querySelector(".meta span:last-child").textContent = item.category;
+        card.querySelector(".ctl").appendChild(controlFor(item));
+        card.dataset.id = item.id;
+        grid.appendChild(card);
+      }
+    }
+
+    function refreshCard(id) {
+      const card = document.querySelector(`.dish[data-id="${id}"] .ctl`);
+      const item = menu.find(m => m.id === id);
+      if (card && item) { card.innerHTML = ""; card.appendChild(controlFor(item)); }
+    }
+
+    // ---------- cart ----------
+    function setQty(id, qty) {
+      if (qty <= 0) cart.delete(id); else cart.set(id, Math.min(qty, 50));
+      refreshCard(id);
+      renderCartSummary();
+      if ($("drawer").classList.contains("open")) renderDrawer();
+    }
+
+    function totals() {
+      let items = 0, count = 0;
+      for (const [id, q] of cart) { items += menu.find(m => m.id === id).price * q; count += q; }
+      const delivery = items === 0 || items >= FREE_OVER ? 0 : DELIVERY_FEE;
+      const gst = items * GST;
+      return { items, count, delivery, gst, total: items + delivery + gst };
+    }
+
+    function renderCartSummary() {
+      const t = totals();
+      $("cart-count").textContent = t.count;
+      $("bar-items").textContent = t.count + (t.count === 1 ? " item" : " items") + ", " + inr(t.items);
+      $("bar-total").textContent = "View cart";
+      $("cart-bar").classList.toggle("show", t.count > 0 && !$("drawer").classList.contains("open"));
+    }
+
+    function renderDrawer() {
+      const body = $("drawer-body");
+      const t = totals();
+      $("form-error").hidden = true;
+      if (!t.count) {
+        body.innerHTML = '<div class="cart-empty"><div class="big" aria-hidden="true">🥡</div><strong>Your cart is empty</strong>Add a dish from the menu to start an order.</div>';
+        $("drawer-foot").hidden = true;
+        return;
+      }
+      $("drawer-foot").hidden = false;
+      const who = window.QB_USER || {};
+      const saved = { name: $("f-name")?.value || who.name || "", phone: $("f-phone")?.value || who.phone || "", address: $("f-address")?.value || "" };
+      body.innerHTML = `
+        <div class="panel"><h3>Items</h3><div id="lines"></div></div>
+        <div class="panel"><h3>Bill details</h3>
+          <div class="bill-row"><span>Item total</span><span>${inr(t.items)}</span></div>
+          <div class="bill-row"><span>Delivery fee</span>${t.delivery ? `<span>${inr(t.delivery)}</span>` : '<span class="free">Free</span>'}</div>
+          <div class="bill-row"><span>GST (5%)</span><span>${inr(t.gst)}</span></div>
+          <div class="bill-row total"><span>To pay</span><span>${inr(t.total)}</span></div>
+          ${t.delivery ? `<div class="hint">Add ${inr(FREE_OVER - t.items)} more for free delivery.</div>` : ""}
+        </div>
+        <form class="panel" id="checkout" novalidate>
+          <h3>Delivery details</h3>
+          <label class="field"><span>Name</span><input id="f-name" autocomplete="name" required></label>
+          <label class="field"><span>Phone</span><input id="f-phone" type="tel" inputmode="numeric" autocomplete="tel" placeholder="10-digit mobile number" required></label>
+          <label class="field"><span>Address</span><textarea id="f-address" autocomplete="street-address" placeholder="Flat, building, street, area" required></textarea></label>
+          <div class="pay-note"><span aria-hidden="true">💵</span>Pay cash or UPI when your food arrives.</div>
+        </form>`;
+      $("f-name").value = saved.name; $("f-phone").value = saved.phone; $("f-address").value = saved.address;
+      const lines = $("lines");
+      for (const [id, q] of cart) {
+        const item = menu.find(m => m.id === id);
+        const row = document.createElement("div");
+        row.className = "cart-line";
+        row.innerHTML = `<span class="diet ${item.veg ? "veg" : "nonveg"}"></span>
+          <div><div class="name"></div><div class="each">${inr(item.price)} each</div></div>
+          <div class="right"><div class="stepper"><button aria-label="Remove one">−</button><output>${q}</output><button aria-label="Add one">+</button></div><span>${inr(item.price * q)}</span></div>`;
+        row.querySelector(".name").textContent = item.name;
+        const [minus, , plus] = row.querySelector(".stepper").children;
+        minus.onclick = () => setQty(id, q - 1);
+        plus.onclick = () => setQty(id, q + 1);
+        lines.appendChild(row);
+      }
+      $("order-total").textContent = inr(t.total);
+      $("checkout").addEventListener("submit", placeOrder);
+    }
+
+    let lastFocus = null;
+    function openDrawer() {
+      lastFocus = document.activeElement;
+      renderDrawer();
+      $("drawer").classList.add("open"); $("scrim").classList.add("open");
+      $("drawer").setAttribute("aria-hidden", "false");
+      document.body.style.overflow = "hidden";
+      renderCartSummary();
+      $("close-cart").focus();
+    }
+    function closeDrawer() {
+      $("drawer").classList.remove("open"); $("scrim").classList.remove("open");
+      $("drawer").setAttribute("aria-hidden", "true");
+      document.body.style.overflow = "";
+      renderCartSummary();
+      lastFocus?.focus();
+    }
+
+    // ---------- checkout ----------
+    function showError(msg) { const e = $("form-error"); e.textContent = msg; e.hidden = false; }
+
+    async function placeOrder(ev) {
+      ev?.preventDefault();
+      const name = $("f-name"), phone = $("f-phone"), address = $("f-address");
+      const checks = [
+        [name, name.value.trim().length >= 2, "Enter your name."],
+        [phone, /^[6-9]\d{9}$/.test(phone.value.replace(/\D/g, "").slice(-10)), "Enter a 10-digit mobile number."],
+        [address, address.value.trim().length >= 8, "Enter your full delivery address."],
+      ];
+      let firstBad = null;
+      for (const [el, ok] of checks) { el.setAttribute("aria-invalid", String(!ok)); if (!ok && !firstBad) firstBad = el; }
+      if (firstBad) { showError(checks.find(c => c[0] === firstBad)[2]); firstBad.focus(); return; }
+
+      const btn = $("place-order");
+      btn.disabled = true; btn.firstElementChild.textContent = "Placing order…";
+      try {
+        const res = await fetch("/api/orders", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            customer: name.value.trim(),
+            address: address.value.trim(),
+            items: [...cart].map(([id, quantity]) => ({ id, quantity })),
+          }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.message || "order service answered HTTP " + res.status);
+        const ids = [...cart.keys()];
+        cart.clear();
+        ids.forEach(refreshCard);
+        closeDrawer();
+        showTracking(data);
+      } catch (e) {
+        showError("The order was not placed: " + e.message + ". Your cart is saved, so you can try again.");
+      } finally {
+        btn.disabled = false; btn.firstElementChild.textContent = "Place order";
+      }
+    }
+
+    // ---------- tracking (progress is simulated client-side for the demo) ----------
+    let trackTimer = null;
+    function showTracking(order) {
+      $("track-id").textContent = order.order_id;
+      $("track-title").textContent = "Thanks, " + (order.customer || "there").split(" ")[0] + (CHRISTMAS ? ". Your Christmas order is in." : ". Your order is in.");
+      const mins = Math.max(1, Math.round((new Date(order.estimated_delivery) - Date.now()) / 60000));
+      $("eta-min").textContent = mins;
+      $("track").classList.add("open");
+      $("track-close").focus();
+      const steps = [...$("steps").children];
+      const subs = ["The kitchen has your order.", "Your food is being cooked.", "Your rider has picked up the order.", "Delivered. Enjoy your meal."];
+      let i = 0;
+      const paint = () => {
+        steps.forEach((li, n) => { li.className = n < i ? "done" : n === i ? "current" : ""; });
+        if (i === steps.length - 1) steps[i].className = "done";
+        $("track-sub").textContent = subs[i];
+      };
+      paint();
+      clearInterval(trackTimer);
+      trackTimer = setInterval(() => { if (i < steps.length - 1) { i++; paint(); } else clearInterval(trackTimer); }, 6000);
+    }
+    function closeTracking() { clearInterval(trackTimer); $("track").classList.remove("open"); }
+
+    // ---------- wiring ----------
+    $("open-cart").onclick = openDrawer;
+    $("cart-bar").onclick = openDrawer;
+    $("close-cart").onclick = closeDrawer;
+    $("scrim").onclick = closeDrawer;
+    $("track-close").onclick = closeTracking;
+    $("browse").onclick = () => $("menu").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    if ($("scroll-cue")) $("scroll-cue").onclick = () => $("browse").onclick();
+    $("veg-only").onchange = e => { state.vegOnly = e.target.checked; renderGrid(); };
+    $("search").oninput = e => { state.query = e.target.value; renderGrid(); };
+    document.addEventListener("keydown", e => {
+      if (e.key !== "Escape") return;
+      if ($("track").classList.contains("open")) closeTracking();
+      else if ($("drawer").classList.contains("open")) closeDrawer();
+    });
+
+    // keep the sticky filter bar directly under the header at every screen width
+    const setHeaderH = () => document.documentElement.style.setProperty("--header-h", document.querySelector(".topbar").offsetHeight + "px");
+    setHeaderH();
+    addEventListener("resize", setHeaderH);
+
+    loadMenu();
+  })();
+  </script>
+  {% if theme == "christmas" %}<script src="{{ url_for('static', filename='sky.js') }}"></script>{% endif %}
+</body>
+</html>

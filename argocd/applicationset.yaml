@@ -1,0 +1,52 @@
+# One Application per environment, each pointing at its Kustomize overlay in Git.
+# dev and acc sync automatically (with self-heal and prune); prod waits for a manual Sync.
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: food-delivery
+  namespace: argocd
+spec:
+  goTemplate: true
+  goTemplateOptions: ["missingkey=error"]
+  generators:
+    - list:
+        elements:
+          - env: dev
+            autoSync: "true"
+          - env: acc
+            autoSync: "true"
+          - env: prod
+            autoSync: "false"
+  template:
+    metadata:
+      name: "food-delivery-{{.env}}"
+      labels:
+        app.kubernetes.io/part-of: food-delivery
+        app.kubernetes.io/environment: "{{.env}}"
+    spec:
+      project: food-delivery
+      source:
+        repoURL: ${REPO_URL}
+        targetRevision: ${REVISION}
+        path: "k8s/environments/{{.env}}"
+      destination:
+        server: https://kubernetes.default.svc
+        namespace: "food-delivery-{{.env}}"
+      # "kubectl rollout restart" (used to pick up re-loaded images) is not drift
+      ignoreDifferences:
+        - group: apps
+          kind: Deployment
+          jqPathExpressions:
+            - '.spec.template.metadata.annotations."kubectl.kubernetes.io/restartedAt"'
+      syncPolicy:
+        syncOptions:
+          - CreateNamespace=true
+          - RespectIgnoreDifferences=true
+  templatePatch: |
+    {{- if eq .autoSync "true" }}
+    spec:
+      syncPolicy:
+        automated:
+          prune: true
+          selfHeal: true
+    {{- end }}
