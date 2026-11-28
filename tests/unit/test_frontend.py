@@ -85,3 +85,20 @@ def test_frontend_image_loads_the_app_once_for_all_workers():
     from conftest import ROOT
     cmd = [line for line in (ROOT / "services/frontend/Dockerfile").read_text().splitlines() if line.startswith("CMD")]
     assert cmd and "--preload" in cmd[0], "gunicorn must use --preload so all workers share one session key"
+
+
+# ---- the sign-in cookie must be usable on the site's scheme ----
+# Flask's test client ignores the "Secure" flag, so check the Set-Cookie header the way a browser would:
+# a Secure cookie is dropped on plain-HTTP sites (all local environments), which silently breaks sign-in.
+@pytest.mark.parametrize("env", ["dev", "acc", "prod"])
+def test_sign_in_cookie_works_over_plain_http_by_default(load_service, env):
+    client = load_service("frontend", APP_ENV=env, LOGIN_REQUIRED="true").app.test_client()
+    header = sign_in(client).headers.get("Set-Cookie", "")
+    assert header.startswith("session=")
+    assert "Secure" not in header, "Secure cookies are dropped on http:// sites; set SESSION_COOKIE_SECURE only behind HTTPS"
+    assert "HttpOnly" in header and "SameSite=Lax" in header
+
+
+def test_sign_in_cookie_is_https_only_when_enabled(load_service):
+    client = load_service("frontend", APP_ENV="prod", LOGIN_REQUIRED="true", SESSION_COOKIE_SECURE="true").app.test_client()
+    assert "Secure" in sign_in(client).headers.get("Set-Cookie", "")

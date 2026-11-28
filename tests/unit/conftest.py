@@ -16,7 +16,7 @@ _counter = itertools.count()
 @pytest.fixture
 def load_service(monkeypatch):
     def _load(service, **env):
-        for key in ("APP_ENV", "LOGIN_REQUIRED", "SECRET_KEY"):
+        for key in ("APP_ENV", "LOGIN_REQUIRED", "SECRET_KEY", "SESSION_COOKIE_SECURE"):
             monkeypatch.delenv(key, raising=False)
         for key, value in env.items():
             monkeypatch.setenv(key, value)

@@ -13,6 +13,8 @@ configMapGenerator:
     literals:
       - APP_ENV=base
       - LOGIN_REQUIRED=false
+      # true only for environments served over HTTPS (Secure cookies are dropped on http://)
+      - SESSION_COOKIE_SECURE=false
 
 resources:
   - deployment-frontend.yaml

@@ -18,9 +18,10 @@ app.secret_key = os.getenv("SECRET_KEY") or secrets.token_hex(32)
 app.config.update(
     SESSION_COOKIE_HTTPONLY=True,
     SESSION_COOKIE_SAMESITE="Lax",
-    # Only send the session cookie over HTTPS in deployed environments.
-    # Keeps plain-HTTP local dev working while securing staging and prod.
-    SESSION_COOKIE_SECURE=APP_ENV not in ("local",),
+    # HTTPS-only sign-in cookie. Turn on (SESSION_COOKIE_SECURE=true in the environment's ConfigMap)
+    # only where the site is served over HTTPS: browsers drop Secure cookies on http:// sites,
+    # so enabling it on a plain-HTTP environment makes sign-in fail silently.
+    SESSION_COOKIE_SECURE=os.getenv("SESSION_COOKIE_SECURE", "false").lower() == "true",
 )
 
 OPEN_ENDPOINTS = {"login", "logout", "healthz", "ready", "static"}
