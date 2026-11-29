@@ -250,12 +250,14 @@ Nothing reaches acc without passing three layers of tests:
 |---|---|---|---|
 | Unit and API (`tests/unit`, pytest) | menu data and prices, feast savings, order validation, gift wrap, sign-in rules, per-environment behaviour | every pull request and push; before every dev build | the dev build, and merges |
 | Browser end to end (`tests/e2e`, Playwright) | sign-in, menu, search, veg filter, cart, checkout, order tracking; Christmas features in dev only; no sign-in and no Christmas in acc/prod | every pull request (as dev and acc); **the QA gate before every promotion** | the promotion pull request is only opened if QA passes |
+| HTTP end to end (`tests/http`, pytest, no browser) | the same flows over HTTP: menu, orders, bad input, sign-in and that it is remembered (cookie works on http://), page assets load, Christmas only in dev | **the QA gate before every promotion** | the promotion pull request |
+| **QA gate in Kubernetes** (`scripts/qa-in-cluster.sh`) | smoke, unit and HTTP end-to-end suites, each in its own small pod (under 160 MB), against the exact images configured as the target environment | before every promotion to acc/prod | the promotion pull request |
 | In-cluster smoke test (`k8s/base/smoke-test.yaml`) | menu, order and frontend answer correctly in the deployed environment | after every Argo CD sync (PostSync hook) | the sync shows **Failed** in Argo CD |
 
 ### Release flow to acc
 1. Push code; it builds and deploys to dev after the unit tests pass.
 2. Actions → **Promote to acc / prod** → target **acc** → **Run workflow**.
-3. **QA gate:** the exact dev images start in Docker configured as acc, and the browser tests run against them. If anything fails, no pull request is opened; screenshots of the failures are attached to the run.
+3. **QA gate (pods in Kubernetes):** the pipeline creates a temporary kind cluster and starts the exact dev images in a throw-away namespace, configured as acc (acc's ConfigMap, replicas and limits). Then each suite runs in its own pod: the smoke test, a `qa-unit` pod (unit and API tests) and a `qa-http` pod (end-to-end tests over HTTP). The test image is `python:3.12-slim` plus pytest, about 20 MB on top of the base the services already use, and no browser. Every pod exits when its tests finish. The script collects the reports and deletes the namespace, and the cluster goes away with the job. If anything fails, no pull request is opened; the reports and logs are attached to the run. (The Playwright browser tests keep running on every pull request on GitHub's machines, not in your cluster.)
 4. If QA passes, a pull request opens with the result (for example "6 passed, 0 failed, 3 skipped") and a link to the report. Review it and merge.
 5. Argo CD deploys acc, then the smoke test runs in the cluster. Check it with `kubectl -n food-delivery-acc logs job/smoke-test-acc`.
 
@@ -263,8 +265,11 @@ Nothing reaches acc without passing three layers of tests:
 ```bash
 ./scripts/run-tests.sh                # unit and API tests, a few seconds
 ./scripts/run-tests.sh e2e dev        # browser tests against your running dev environment
-./scripts/run-tests.sh qa acc         # the promotion QA gate, locally in Docker
+./scripts/run-tests.sh http dev       # HTTP end-to-end tests against your running dev environment (no browser)
+./scripts/run-tests.sh cluster acc    # the promotion QA gate in your kind cluster: pods start, test, get removed
+./scripts/run-tests.sh qa acc         # quicker browser check in Docker (no cluster)
 ```
+`cluster` builds the small test-runner image (`tests/Dockerfile`) and loads it into kind. Reports land in `qa-results/`. Add `QA_KEEP=1` to keep the test namespace for debugging, and watch the pods come and go with `kubectl get pods -A -l app.kubernetes.io/part-of=food-delivery -w`.
 The first run creates `.venv` with pytest and Playwright.
 
 ### Adding a test

@@ -1,5 +1,7 @@
 # Promote the images running in one environment to the next one, with a QA gate:
-#   1. qa:      starts the exact images, configured as the target environment, and runs the browser tests
+#   1. qa:      in a temporary Kubernetes cluster, starts the exact images configured as the target
+#               environment and runs the smoke, unit and HTTP end-to-end suites, each in its own small pod;
+#               the pods and the cluster are removed afterwards
 #   2. promote: only if QA passed, copies the image tags and opens a pull request with the QA result
 # Merging the pull request is the approval. Argo CD then syncs acc automatically,
 # and prod after you click Sync in Argo CD. A smoke test runs in the cluster after every sync.
@@ -21,8 +23,9 @@ on:
 
 jobs:
   qa:
-    name: QA gate (${{ inputs.source }} images as ${{ inputs.target }})
+    name: QA gate in Kubernetes (${{ inputs.source }} images as ${{ inputs.target }})
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     permissions:
       contents: read
       packages: read
@@ -40,60 +43,36 @@ jobs:
         id: images
         run: python3 scripts/set-images.py print "k8s/environments/${{ inputs.source }}/kustomization.yaml" | tee -a "$GITHUB_OUTPUT"
 
-      - name: Log in to GHCR
-        uses: docker/login-action@v3
+      # A temporary Kubernetes cluster just for this run; it is deleted when the job ends.
+      - name: Create a throw-away Kubernetes cluster
+        uses: helm/kind-action@v1
         with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
+          cluster_name: qa
 
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-
-      - name: Install test tools
-        run: |
-          pip install -r tests/requirements.txt
-          python -m playwright install --with-deps chromium
-
-      - name: Start the images as ${{ inputs.target }}
+      # Starts the images as the target environment, runs the smoke, unit and HTTP end-to-end tests
+      # each in its own pod, collects the reports, then deletes the namespace and its pods.
+      - name: Run all test suites in pods
         env:
-          FRONTEND_IMAGE: ${{ steps.images.outputs.frontend }}
-          MENU_IMAGE: ${{ steps.images.outputs.menu_service }}
-          ORDER_IMAGE: ${{ steps.images.outputs.order_service }}
-          QA_ENV: ${{ inputs.target }}
-          QA_LOGIN_REQUIRED: "false"
-        run: |
-          docker compose -f qa/docker-compose.yml pull frontend menu-service order-service
-          docker compose -f qa/docker-compose.yml up -d --no-build
-          for i in $(seq 60); do curl -fsS -o /dev/null http://localhost:8088/healthz && exit 0; sleep 2; done
-          docker compose -f qa/docker-compose.yml logs; exit 1
-
-      - name: Run browser tests as ${{ inputs.target }}
-        env:
-          BASE_URL: http://localhost:8088
-          EXPECT_ENV: ${{ inputs.target }}
-        run: pytest tests/e2e -q --junitxml=qa-report.xml
+          GHCR_USER: ${{ github.actor }}
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RESULTS_DIR: qa-results
+        run: bash scripts/qa-in-cluster.sh "${{ inputs.target }}" "${{ inputs.source }}"
 
       - name: Summary
         id: summary
         if: always()
         run: |
-          python3 scripts/test-summary.py "QA gate: ${{ steps.images.outputs.tag }} as ${{ inputs.target }}" qa-report.xml | tee -a "$GITHUB_STEP_SUMMARY"
-          echo "result=$(python3 scripts/test-summary.py --oneline qa-report.xml)" >> "$GITHUB_OUTPUT"
+          reports="qa-results/smoke.xml qa-results/unit.xml qa-results/http.xml"
+          python3 scripts/test-summary.py "QA gate: ${{ steps.images.outputs.tag }} as ${{ inputs.target }} (in Kubernetes)" $reports | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "result=$(python3 scripts/test-summary.py --oneline $reports)" >> "$GITHUB_OUTPUT"
 
-      - name: Keep the QA report
+      - name: Keep the QA reports
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: qa-report-${{ inputs.target }}
-          path: |
-            qa-report.xml
-            test-results/
-
-      - name: Stop the QA stack
-        if: always()
-        run: docker compose -f qa/docker-compose.yml down
+          path: qa-results/
+          if-no-files-found: ignore
 
   promote:
     name: Open promotion pull request
@@ -133,6 +112,6 @@ jobs:
             --title "Promote ${{ inputs.target }} to ${tag}" \
             --body "Promotes the images running in **${{ inputs.source }}** (\`${tag}\`) to **${{ inputs.target }}**.
 
-          **QA gate passed:** ${{ needs.qa.outputs.result }} (images started as ${{ inputs.target }}). [Test run and report](${run_url})
+          **QA gate passed:** ${{ needs.qa.outputs.result }} (smoke, unit and HTTP end-to-end tests in Kubernetes pods, images started as ${{ inputs.target }}). [Test run and report](${run_url})
 
           Merge to approve. Argo CD deploys after the merge (prod waits for a manual Sync), then runs the in-cluster smoke test."
