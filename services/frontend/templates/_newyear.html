@@ -1,0 +1,20 @@
+<div class="ny-scene" aria-hidden="true">
+  <img class="ny-photo" src="{{ url_for('static', filename='newyear/hero.webp') }}" alt="" decoding="async" fetchpriority="high">
+  <svg viewBox="0 0 1400 900" preserveAspectRatio="xMidYMid slice" focusable="false">
+    <defs>
+      <radialGradient id="ny-glow"><stop stop-color="#eac77b" stop-opacity=".26"/><stop offset="1" stop-color="#d8b36c" stop-opacity="0"/></radialGradient>
+      <g id="ny-burst" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+        <path d="M0 -24V-92 M12 -22 46 -80 M22 -12 80 -46 M24 0H92 M22 12 80 46 M12 22 46 80 M0 24V92 M-12 22 -46 80 M-22 12 -80 46 M-24 0H-92 M-22 -12 -80 -46 M-12 -22 -46 -80"/>
+        <g fill="currentColor" stroke="none"><circle cy="-103" r="2.5"/><circle cx="90" cy="-51" r="3"/><circle cx="103" r="2.5"/><circle cx="52" cy="91" r="3"/><circle cy="103" r="2.5"/><circle cx="-90" cy="51" r="2.5"/><circle cx="-103" r="3"/><circle cx="-51" cy="-90" r="2.5"/></g>
+        <circle r="9" opacity=".65" stroke-dasharray="2 4"/>
+      </g>
+      <pattern id="ny-stars" width="107" height="89" patternUnits="userSpaceOnUse"><circle cx="8" cy="22" r="1.1" fill="#e6d7ae" opacity=".65"/><circle cx="73" cy="62" r="1.6" fill="#e6d7ae" opacity=".5"/><circle cx="42" cy="11" r=".8" fill="#fff" opacity=".62"/></pattern>
+    </defs>
+    <g class="ny-sparkles">
+      <use href="#ny-burst" transform="translate(760 100) scale(.54)" color="#f5d58b" opacity=".80"/>
+      <use href="#ny-burst" transform="translate(1350 155) scale(.68) rotate(14)" color="#ffe5a8" opacity=".85"/>
+      <use href="#ny-burst" transform="translate(915 375) scale(.39) rotate(20)" color="#e9ba61" opacity=".58"/>
+      <use href="#ny-burst" transform="translate(585 630) scale(.41) rotate(16)" color="#f3cc83" opacity=".43"/>
+    </g>
+  </svg>
+</div>

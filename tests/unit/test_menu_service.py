@@ -34,23 +34,23 @@ def test_menu_reports_environment(client_for, env, expected_currency):
     assert body["currency"] == expected_currency
 
 
-def test_dev_has_christmas_feasts_and_specials(client_for):
+def test_dev_has_newyear_feasts_and_specials(client_for):
     categories = {i["category"] for i in client_for("dev").get("/api/menu").json["items"]}
-    assert {"Christmas Feasts", "Christmas Specials"} <= categories
+    assert {"New Year Feasts", "New Year Specials"} <= categories
 
 
 @pytest.mark.parametrize("env", ["acc", "prod"])
-def test_acc_and_prod_have_no_christmas_items(client_for, env):
+def test_acc_and_prod_have_no_newyear_items(client_for, env):
     body = client_for(env).get("/api/menu").json
     assert body["theme"] == "default"
-    assert not any(i["category"].startswith("Christmas") for i in body["items"])
+    assert not any(i["category"].startswith("New Year") for i in body["items"])
     assert len(body["items"]) == 13
 
 
 def test_feast_savings_match_the_dishes_they_include(client_for):
     items = client_for("dev").get("/api/menu").json["items"]
     prices = {i["name"]: i["price"] for i in items}
-    feasts = [i for i in items if i["category"] == "Christmas Feasts"]
+    feasts = [i for i in items if i["category"] == "New Year Feasts"]
     assert len(feasts) == 3
     for feast in feasts:
         separately = 0

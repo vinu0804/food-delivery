@@ -7,8 +7,8 @@ import secrets
 from flask import Flask, jsonify, redirect, render_template, request, session, url_for
 
 APP_ENV = os.getenv("APP_ENV", "local")
-# The Christmas design is shown in the dev environment only
-THEME = "christmas" if APP_ENV == "dev" else "default"
+# The New Year design is shown in the dev environment only
+THEME = "newyear" if APP_ENV == "dev" else "default"
 # When "true", visitors must sign in (demo sign-in: name + mobile, no password) before seeing the site
 LOGIN_REQUIRED = os.getenv("LOGIN_REQUIRED", "false").lower() == "true"
 

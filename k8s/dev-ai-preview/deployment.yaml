@@ -21,7 +21,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: ai-assistant
-          image: food-delivery/ai-assistant:dev-ollama-v3
+          image: food-delivery/ai-assistant:dev-newyear-2027-v1
           imagePullPolicy: Never
           ports:
             - name: http

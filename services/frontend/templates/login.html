@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Sign in to QuickBite</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='50' fill='%23C8102E'/><text x='50' y='68' font-size='54' text-anchor='middle'>🛵</text></svg>">
-  <link rel="stylesheet" href="{{ url_for('static', filename='sky.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='newyear.css') }}">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -23,7 +23,7 @@
 
     .sky-host { position: relative; min-height: 100vh; min-height: 100svh; overflow: hidden;
       background: linear-gradient(180deg, #18273E 0%, #22364F 35%, #405C75 70%, #76757C 100%); }
-    /* login variant of the shade: keep the left side (where the card sits) readable, leave Santa clear */
+    /* Keep the left-side sign-in card readable. */
     .sky-host .photo-shade { background:
       linear-gradient(180deg, rgba(24,39,62,.5) 0%, rgba(24,39,62,0) 20%),
       linear-gradient(90deg, rgba(20,34,58,.45) 0%, rgba(28,46,74,.15) 34%, rgba(40,60,90,0) 50%),
@@ -33,7 +33,7 @@
       max-width: 1180px; margin: 0 auto; padding: 18px 24px; }
     .brand { display: flex; align-items: center; gap: 10px; color: var(--ink-on-dark); text-decoration: none;
       font-family: var(--display); font-weight: 800; font-size: 26px; letter-spacing: -0.02em; }
-    .brand-mark { width: 38px; height: 38px; border-radius: 50%; background: var(--red); display: grid; place-items: center; font-size: 20px; }
+    .brand-mark { width: 38px; height: 38px; border-radius: 50%; background: var(--gold); display: grid; place-items: center; font-size: 20px; }
     .env-pill { font-size: 12px; font-weight: 700; padding: 5px 10px; border-radius: 999px; color: #fff; }
     .env-dev { background: #2A7F62; } .env-acc { background: #B7791F; } .env-prod { background: #B42318; } .env-local { background: #6B7280; }
 
@@ -59,9 +59,9 @@
     .error { background: rgba(200,16,46,.18); border: 1px solid rgba(255,120,140,.45); color: #FFD3DA;
       border-radius: 12px; padding: 10px 14px; font-size: 14px; margin-bottom: 16px; }
     .btn { width: 100%; height: 54px; margin-top: 6px; border: 0; border-radius: 14px; cursor: pointer;
-      background: var(--red); color: #fff; font: inherit; font-weight: 800; font-size: 17px; box-shadow: 0 6px 0 #7A1F1A, 0 10px 30px rgba(255, 214, 140, .16); }
-    .btn:hover { background: #C93C32; }
-    .btn:active { transform: translateY(2px); box-shadow: 0 4px 0 #7A1F1A; }
+      background: var(--gold); color: #10162e; font: inherit; font-weight: 800; font-size: 17px; box-shadow: 0 5px 0 #b68e4d, 0 10px 30px rgba(255, 214, 140, .16); }
+    .btn:hover { background: #ffdda0; }
+    .btn:active { transform: translateY(2px); box-shadow: 0 3px 0 #b68e4d; }
     .note { margin: 18px 0 0; font-size: 13px; color: var(--muted-on-dark); text-align: center; }
 
     @media (max-width: 760px) {
@@ -81,15 +81,15 @@
 </head>
 <body>
   <div class="sky-host">
-    {% include "_sky.html" %}
+    {% if theme == "newyear" %}{% include "_newyear.html" %}{% endif %}
     <header class="top">
       <span class="brand"><span class="brand-mark" aria-hidden="true">🛵</span>QuickBite</span>
       <span class="env-pill env-{{ app_env }}">{{ app_env }} environment</span>
     </header>
     <main class="stage">
       <form class="card" method="post" action="{{ url_for('login') }}" novalidate>
-        <h1>Merry Christmas. Sign in to order.</h1>
-        <p class="lead">Christmas specials are on the menu until 25 December.</p>
+        <h1>{% if theme == "newyear" %}Welcome 2027. Sign in to celebrate.{% else %}Sign in to order.{% endif %}</h1>
+        <p class="lead">{% if theme == "newyear" %}A fresh year, great food and festive feasts await.{% else %}Fresh food, delivered to your door.{% endif %}</p>
         {% if error %}<div class="error" role="alert">{{ error }}</div>{% endif %}
         <label class="field"><span>Your name</span>
           <input name="name" autocomplete="name" value="{{ form.name }}" placeholder="e.g. Vinu" required minlength="2" maxlength="40" autofocus>
@@ -104,6 +104,5 @@
       </form>
     </main>
   </div>
-  <script src="{{ url_for('static', filename='sky.js') }}"></script>
 </body>
 </html>

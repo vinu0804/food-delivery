@@ -15,7 +15,7 @@ def sign_in(client, name="Vinu Mohandas", phone="98765 43210"):
     return client.post("/login", data={"name": name, "phone": phone})
 
 
-# ---- dev: sign-in required, Christmas design ----
+# ---- dev: sign-in required, New Year design ----
 def test_dev_redirects_to_login(dev):
     r = dev.get("/")
     assert r.status_code == 302 and r.headers["Location"].endswith("/login")
@@ -37,11 +37,11 @@ def test_dev_login_validation(dev, name, phone, error):
     assert error in r.get_data(as_text=True)
 
 
-def test_dev_sign_in_shows_christmas_landing(dev):
+def test_dev_sign_in_shows_newyear_landing(dev):
     r = sign_in(dev)
     assert r.status_code == 302 and r.headers["Location"].endswith("/")
     page = dev.get("/").get_data(as_text=True)
-    assert 'data-theme="christmas"' in page
+    assert 'data-theme="newyear"' in page
     assert 'id="countdown"' in page
     assert "Hi, Vinu" in page
     assert '"phone": "9876543210"' in page            # checkout is pre-filled
@@ -56,7 +56,7 @@ def test_dev_sign_out(dev):
 def test_dev_config(dev):
     assert dev.get("/config.json").status_code == 302    # behind sign-in
     sign_in(dev)
-    assert dev.get("/config.json").json == {"environment": "dev", "theme": "christmas"}
+    assert dev.get("/config.json").json == {"environment": "dev", "theme": "newyear"}
 
 
 # ---- acc: open, normal design ----
@@ -110,3 +110,18 @@ def test_ai_navigation_is_dev_only(load_service):
     for env in ("acc", "prod"):
         app = load_service("frontend", APP_ENV=env, LOGIN_REQUIRED="false").app
         assert 'id="ask-ai"' not in app.test_client().get("/").get_data(as_text=True)
+
+def test_new_year_art_and_2027_countdown_are_dev_only(load_service):
+    dev = load_service("frontend", APP_ENV="dev", LOGIN_REQUIRED="false").app.test_client()
+    page = dev.get("/").get_data(as_text=True)
+    assert "NEW YEAR CELEBRATION" in page
+    assert "2027-01-01T00:00:00+05:30" in page
+    assert "ny-scene" in page
+    asset = dev.get("/static/newyear/hero.webp")
+    assert asset.status_code == 200 and asset.mimetype == "image/webp"
+    assert 'id="ask-ai"' in page
+    assert "Welcome 2027" in dev.get("/login").get_data(as_text=True)
+    acc = load_service("frontend", APP_ENV="acc", LOGIN_REQUIRED="false").app.test_client()
+    page = acc.get("/").get_data(as_text=True)
+    assert 'data-theme="default"' in page
+    assert 'class="ny-scene"' not in page

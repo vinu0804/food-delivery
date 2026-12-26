@@ -4,8 +4,8 @@ import os
 from flask import Flask, abort, jsonify
 
 APP_ENV = os.getenv("APP_ENV", "local")
-# Christmas specials are served in the dev environment only
-THEME = "christmas" if APP_ENV == "dev" else "default"
+# New Year specials are served in the dev environment only
+THEME = "newyear" if APP_ENV == "dev" else "default"
 SERVICE_NAME = "menu-service"
 
 app = Flask(__name__)
@@ -37,12 +37,12 @@ MENU = [
 
 
 # Seasonal dishes, served in the dev environment only
-CHRISTMAS_SPECIALS = [
-    item(101, "Kerala Plum Cake", "Rum-soaked dried fruit, warm spices, caramelised sugar. 500 g loaf", 449, "Christmas Specials", "🍰", True, 4.9, 5, True),
-    item(102, "Appam with Chicken Stew", "Lacy rice appams with a mild coconut-milk stew, the classic Christmas breakfast", 299, "Christmas Specials", "🥘", False, 4.8, 25, True),
-    item(103, "Appam with Vegetable Stew", "Lacy rice appams with potato, carrot and peas in coconut milk", 249, "Christmas Specials", "🥥", True, 4.7, 20),
-    item(104, "Roast Chicken Platter", "Herb-roasted chicken, garlic potatoes, buttered greens, pan gravy", 599, "Christmas Specials", "🍗", False, 4.6, 40),
-    item(105, "Kulkul and Rose Cookies", "Goan Christmas sweets: crisp kulkuls and rose cookies, 250 g box", 199, "Christmas Specials", "🍪", True, 4.7, 5),
+NEW_YEAR_SPECIALS = [
+    item(101, "Kerala Plum Cake", "Rum-soaked dried fruit, warm spices, caramelised sugar. 500 g loaf", 449, "New Year Specials", "🍰", True, 4.9, 5, True),
+    item(102, "Appam with Chicken Stew", "Lacy rice appams with a mild coconut-milk stew, a festive breakfast", 299, "New Year Specials", "🥘", False, 4.8, 25, True),
+    item(103, "Appam with Vegetable Stew", "Lacy rice appams with potato, carrot and peas in coconut milk", 249, "New Year Specials", "🥥", True, 4.7, 20),
+    item(104, "Roast Chicken Platter", "Herb-roasted chicken, garlic potatoes, buttered greens, pan gravy", 599, "New Year Specials", "🍗", False, 4.6, 40),
+    item(105, "Kulkul and Rose Cookies", "Goan New Year sweets: crisp kulkuls and rose cookies, 250 g box", 199, "New Year Specials", "🍪", True, 4.7, 5),
 ]
 
 
@@ -50,27 +50,27 @@ CHRISTMAS_SPECIALS = [
 
 def combo(id, name, description, price, emoji, veg, includes, rating=4.8, prep_minutes=35):
     """A bundle of dishes at one price; original_price is what the dishes cost separately."""
-    catalogue = {i["id"]: i for i in CHRISTMAS_SPECIALS + MENU}
+    catalogue = {i["id"]: i for i in NEW_YEAR_SPECIALS + MENU}
     original = sum(catalogue[dish_id]["price"] * qty for dish_id, qty in includes)
-    entry = item(id, name, description, price, "Christmas Feasts", emoji, veg, rating, prep_minutes, popular=True)
+    entry = item(id, name, description, price, "New Year Feasts", emoji, veg, rating, prep_minutes, popular=True)
     entry["original_price"] = original
     entry["includes"] = [f"{qty} × {catalogue[dish_id]['name']}" for dish_id, qty in includes]
     return entry
 
 
-# Christmas Feast combos (dev only): fixed-price bundles built from dishes on the menu
-CHRISTMAS_FEASTS = [
-    combo(201, "Christmas Feast for 2", "Appam with chicken stew for two, a Kerala plum cake and two mango lassis",
+# New Year Feast combos (dev only): fixed-price bundles built from dishes on the menu
+NEW_YEAR_FEASTS = [
+    combo(201, "New Year Feast for 2", "Appam with chicken stew for two, a Kerala plum cake and two mango lassis",
           999, "🍽️", False, [(102, 2), (101, 1), (11, 2)]),
-    combo(202, "Family Christmas Feast", "Serves 4: roast chicken platter, biryani, appam with vegetable stew, plum cake and Goan sweets",
+    combo(202, "Family New Year Feast", "Serves 4: roast chicken platter, biryani, appam with vegetable stew, plum cake and Goan sweets",
           1699, "🎄", False, [(104, 1), (1, 1), (103, 2), (101, 1), (105, 1)], prep_minutes=45),
-    combo(203, "Veg Christmas Feast for 2", "Appam with vegetable stew for two, paneer butter masala, gulab jamun and a plum cake",
+    combo(203, "Veg New Year Feast for 2", "Appam with vegetable stew for two, paneer butter masala, gulab jamun and a plum cake",
           1149, "🥥", True, [(103, 2), (2, 1), (12, 2), (101, 1)]),
 ]
 
 
 def current_menu():
-    return (CHRISTMAS_FEASTS + CHRISTMAS_SPECIALS + MENU) if THEME == "christmas" else MENU
+    return (NEW_YEAR_FEASTS + NEW_YEAR_SPECIALS + MENU) if THEME == "newyear" else MENU
 
 
 @app.get("/api/menu")

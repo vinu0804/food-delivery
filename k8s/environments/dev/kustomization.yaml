@@ -15,10 +15,9 @@ resources:
 images:
   # Local dev preview image includes the Ask AI navigation.
   - name: food-delivery/frontend
-    newTag: dev-ai-navigation-v1
+    newTag: dev-newyear-2027-v1
   - name: food-delivery/menu-service
-    newName: ghcr.io/vinu0804/food-delivery-menu-service
-    newTag: sha-4d88280
+    newTag: dev-newyear-2027-v1
   - name: food-delivery/order-service
     newName: ghcr.io/vinu0804/food-delivery-order-service
     newTag: sha-4d88280

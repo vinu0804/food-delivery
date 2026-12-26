@@ -3,12 +3,12 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% if theme == "christmas" %}QuickBite: Christmas feasts delivered{% else %}QuickBite: food delivered hot{% endif %}</title>
+  <title>{% if theme == "newyear" %}QuickBite | New Year 2027{% else %}QuickBite: food delivered hot{% endif %}</title>
   <meta name="description" content="Order biryani, dosa, curries and more from QuickBite. Delivered in about 35 minutes.">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='50' fill='%23F4B400'/><text x='50' y='68' font-size='54' text-anchor='middle'>🛵</text></svg>">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  {% if theme == "christmas" %}<link rel="stylesheet" href="{{ url_for('static', filename='sky.css') }}">{% endif %}
+  {% if theme == "newyear" %}<link rel="stylesheet" href="{{ url_for('static', filename='newyear.css') }}">{% endif %}
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
     :root {
@@ -197,65 +197,65 @@
     .track-foot code { font-weight: 700; color: var(--ink); font-family: inherit; }
     .btn-ghost { height: 44px; padding: 0 18px; border-radius: 12px; border: 1px solid var(--line); background: var(--white); font-weight: 700; }
 
-    /* ---------- Christmas theme (dev environment) ---------- */
-    [data-theme="christmas"] {
-      --leaf: #163E74;          /* winter-night blue */
-      --leaf-deep: #0E2B55;
-      --leaf-soft: #E1EBF7;
-      --turmeric: #F2C14E;      /* gold */
-      --chili: #B8322A;         /* warm red of the sleigh */
+    /* ---------- New Year theme (dev environment) ---------- */
+    [data-theme="newyear"] {
+      --leaf: #21274A;          /* midnight blue */
+      --leaf-deep: #10162E;
+      --leaf-soft: #EAE5D6;
+      --turmeric: #F4D28A;      /* champagne gold */
+      --chili: #B8322A;         /* warning accent */
       --chili-deep: #962721;
-      --rice: #EEF1F6;          /* cloud white, from the bottom of the picture */
-      --xmas-night: #18273E;    /* twilight blue, from the top of the picture */
+      --rice: #F7F3EC;          /* champagne ivory */
+      --ny-night: #11182E;    /* midnight */
     }
-    [data-theme="christmas"] .topbar { background: rgba(20, 34, 58, .34); border-bottom: 1px solid rgba(255,255,255,.08);
+    [data-theme="newyear"] .topbar { background: rgba(20, 34, 58, .34); border-bottom: 1px solid rgba(255,255,255,.08);
       backdrop-filter: blur(14px) saturate(1.25); -webkit-backdrop-filter: blur(14px) saturate(1.25); transition: background .35s ease, border-color .35s ease; }
-    [data-theme="christmas"] .topbar.solid { background: rgba(24, 39, 62, .96); border-bottom-color: transparent; }
-    [data-theme="christmas"] .brand { color: #F2F6FF; }
-    [data-theme="christmas"] .deliver { color: #8FA6C9; border-left-color: rgba(255,255,255,.14); }
-    [data-theme="christmas"] .deliver strong { color: #F2F6FF; }
-    [data-theme="christmas"] .signout { color: #FF8A98; }
-    [data-theme="christmas"] .search input { background: rgba(255,255,255,.1); border-color: rgba(255,255,255,.2); color: #F2F6FF; }
-    [data-theme="christmas"] .search input::placeholder { color: #8FA6C9; }
-    [data-theme="christmas"] .search input:focus { border-color: #7FA7E0; box-shadow: 0 0 0 3px rgba(127,167,224,.25); }
-    [data-theme="christmas"] .search svg { color: #B7C6DB; }
-    [data-theme="christmas"] .search input::placeholder { color: #B7C6DB; }
-    [data-theme="christmas"] .cart-btn { background: var(--chili); }
-    [data-theme="christmas"] .cart-btn:hover { background: var(--chili-deep); }
+    [data-theme="newyear"] .topbar.solid { background: rgba(24, 39, 62, .96); border-bottom-color: transparent; }
+    [data-theme="newyear"] .brand { color: #F2F6FF; }
+    [data-theme="newyear"] .deliver { color: #8FA6C9; border-left-color: rgba(255,255,255,.14); }
+    [data-theme="newyear"] .deliver strong { color: #F2F6FF; }
+    [data-theme="newyear"] .signout { color: #FF8A98; }
+    [data-theme="newyear"] .search input { background: rgba(255,255,255,.1); border-color: rgba(255,255,255,.2); color: #F2F6FF; }
+    [data-theme="newyear"] .search input::placeholder { color: #8FA6C9; }
+    [data-theme="newyear"] .search input:focus { border-color: #7FA7E0; box-shadow: 0 0 0 3px rgba(127,167,224,.25); }
+    [data-theme="newyear"] .search svg { color: #B7C6DB; }
+    [data-theme="newyear"] .search input::placeholder { color: #B7C6DB; }
+    [data-theme="newyear"] .cart-btn { background: #1c2548; border: 1px solid rgba(244,210,138,.45); }
+    [data-theme="newyear"] .cart-btn:hover { background: #29335b; }
     .season-pill { display: none; }
-    [data-theme="christmas"] .hero .season-pill { display: inline-block; margin: 0 0 18px; padding: 6px 14px; font-size: 14px; font-weight: 600; color: #FFF1CC;
+    [data-theme="newyear"] .hero .season-pill { display: inline-block; margin: 0 0 18px; padding: 6px 14px; font-size: 14px; font-weight: 600; color: #FFF1CC;
       background: rgba(255, 231, 163, .1); border: 1px solid rgba(255, 231, 163, .32); border-radius: 999px; backdrop-filter: blur(6px); }
-    [data-theme="christmas"] .brand-mark { position: relative; background: #C8102E; }
-    [data-theme="christmas"] .hero {
+    [data-theme="newyear"] .brand-mark { position: relative; background: var(--turmeric); }
+    [data-theme="newyear"] .hero {
       position: relative;
-      background: linear-gradient(180deg, #18273E 0%, #22364F 35%, #405C75 70%, #76757C 100%);
+      background: #10162E;
       margin-top: calc(-1 * var(--header-h, 72px)); padding-top: var(--header-h, 72px);
     }
-    [data-theme="christmas"] .hero { min-height: 100vh; min-height: 100svh; display: flex; align-items: center; }
-    [data-theme="christmas"] .hero .wrap { position: relative; z-index: 4; width: 100%; padding-top: 56px; padding-bottom: 120px; grid-template-columns: 1fr; }
+    [data-theme="newyear"] .hero { min-height: 100vh; min-height: 100svh; display: flex; align-items: center; }
+    [data-theme="newyear"] .hero .wrap { position: relative; z-index: 4; width: 100%; padding-top: 56px; padding-bottom: 120px; grid-template-columns: 1fr; }
     .scroll-cue { display: none; }
-    [data-theme="christmas"] .scroll-cue { display: flex; flex-direction: column; align-items: center; gap: 6px; position: absolute; left: 24px; bottom: 34px; z-index: 5;
+    [data-theme="newyear"] .scroll-cue { display: flex; flex-direction: column; align-items: center; gap: 6px; position: absolute; left: 24px; bottom: 34px; z-index: 5;
       transform: none; background: none; border: 0; color: #DCE8FA; font-weight: 600; font-size: 14px; text-shadow: 0 1px 10px rgba(4,12,31,.6); }
-    [data-theme="christmas"] .scroll-cue svg { animation: cueBob 1.8s ease-in-out infinite; }
+    [data-theme="newyear"] .scroll-cue svg { animation: cueBob 1.8s ease-in-out infinite; }
     @keyframes cueBob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(6px); } }
-    [data-theme="christmas"] .thali { display: none; }
-    [data-theme="christmas"] .hero h1 { color: #FFFFFF; text-shadow: 0 2px 0 rgba(0,0,0,.15); }
-    [data-theme="christmas"] .hero h1, [data-theme="christmas"] .hero p, [data-theme="christmas"] .hero-facts { text-shadow: 0 2px 22px rgba(16, 28, 48, .6), 0 1px 2px rgba(16, 28, 48, .35); }
-    [data-theme="christmas"] .hero p, [data-theme="christmas"] .hero-facts { color: #E6EDF7; }
-    [data-theme="christmas"] .hero-facts b { color: var(--turmeric); }
-    [data-theme="christmas"] .btn-primary { background: var(--chili); color: #FFFFFF; box-shadow: 0 6px 0 #7A1F1A, 0 10px 30px rgba(255, 214, 140, .18); }
-    [data-theme="christmas"] .btn-primary:hover { background: #C93C32; }
-    [data-theme="christmas"] .thali-plate { background: #FFFFFF; box-shadow: inset 0 0 0 14px #C8102E, inset 0 0 0 18px #F2C14E, 0 30px 60px rgba(0,0,0,.4); }
-    [data-theme="christmas"] .chip[aria-pressed="true"] { background: var(--chili); border-color: var(--chili); }
-    [data-theme="christmas"] .badge-popular { background: #22364F; }
-    [data-theme="christmas"] .cart-count { background: #F2C14E; }
-    [data-theme="christmas"] .track-top { background: var(--xmas-night); }
-    [data-theme="christmas"] footer { background: #18273E; color: #C9D3E2; }
+    [data-theme="newyear"] .thali { display: none; }
+    [data-theme="newyear"] .hero h1 { color: #FFFFFF; text-shadow: 0 2px 0 rgba(0,0,0,.15); }
+    [data-theme="newyear"] .hero h1, [data-theme="newyear"] .hero p, [data-theme="newyear"] .hero-facts { text-shadow: 0 2px 22px rgba(16, 28, 48, .6), 0 1px 2px rgba(16, 28, 48, .35); }
+    [data-theme="newyear"] .hero p, [data-theme="newyear"] .hero-facts { color: #E6EDF7; }
+    [data-theme="newyear"] .hero-facts b { color: var(--turmeric); }
+    [data-theme="newyear"] .btn-primary { background: var(--turmeric); color: #10162e; box-shadow: 0 5px 0 #bd9550, 0 12px 32px rgba(244,210,138,.23); }
+    [data-theme="newyear"] .btn-primary:hover { background: #ffe4a6; }
+    [data-theme="newyear"] .thali-plate { background: #FFFFFF; box-shadow: inset 0 0 0 14px #C8102E, inset 0 0 0 18px #F2C14E, 0 30px 60px rgba(0,0,0,.4); }
+    [data-theme="newyear"] .chip[aria-pressed="true"] { background: var(--leaf); border-color: var(--leaf); }
+    [data-theme="newyear"] .badge-popular { background: #22364F; }
+    [data-theme="newyear"] .cart-count { background: #F2C14E; }
+    [data-theme="newyear"] .track-top { background: var(--ny-night); }
+    [data-theme="newyear"] footer { background: #18273E; color: #C9D3E2; }
     .festive-note { display: none; }
-    [data-theme="christmas"] .festive-note { display: block; background: #C8102E; color: #FFFFFF; text-align: center; font-size: 14.5px; font-weight: 600; padding: 9px 16px; }
+    [data-theme="newyear"] .festive-note { display: block; background: #C8102E; color: #FFFFFF; text-align: center; font-size: 14.5px; font-weight: 600; padding: 9px 16px; }
 
-    /* ---------- Christmas features: countdown, feast combos, gift wrap ---------- */
-    .countdown { display: flex; gap: 10px; margin: 0 0 26px; }
+    /* ---------- New Year features: countdown, feast combos, gift wrap ---------- */
+    .countdown { display: flex; flex-wrap: wrap; gap: 10px; margin: 0 0 26px; }
     .countdown[hidden] { display: none; }
     .cd-unit { min-width: 76px; padding: 10px 12px 8px; text-align: center; border-radius: 14px;
       background: rgba(255, 231, 163, .1); border: 1px solid rgba(255, 231, 163, .28); backdrop-filter: blur(6px); }
@@ -297,7 +297,7 @@
       .thali { display: none; }
     }
     @media (prefers-reduced-motion: reduce) {
-      [data-theme="christmas"] .scroll-cue svg { animation: none !important; }
+      [data-theme="newyear"] .scroll-cue svg { animation: none !important; }
       *, *::before, *::after { transition: none !important; animation: none !important; }
     }
   </style>
@@ -323,22 +323,22 @@
   </header>
 
   <section class="hero sky-host">
-    {% if theme == "christmas" %}
-    {% include "_sky.html" %}
+    {% if theme == "newyear" %}
+    {% include "_newyear.html" %}
     {% endif %}
     <div class="wrap">
       <div>
-        {% if theme == "christmas" %}
-        <p class="season-pill">❄ Christmas specials until 25 December</p>
-        <h1>Christmas dinner, delivered warm.</h1>
-        <p>Plum cake, appam with stew, roast chicken and Goan sweets join the menu for the season. Order the feast and skip the kitchen this year.</p>
+        {% if theme == "newyear" %}
+        <p class="season-pill">✦ NEW YEAR CELEBRATION · 2027</p>
+        <h1>A new year. A fresh feast.</h1>
+        <p>Celebrate the countdown with your favourite dishes, festive feasts and something sweet. Make your first meal of 2027 a memorable one.</p>
         <div class="countdown" id="countdown" role="timer" aria-live="off" hidden></div>
         {% else %}
         <h1>Hot food at your door in 35 minutes.</h1>
         <p>Biryani, dosa, tandoor, curries and desserts from our kitchen, cooked when you order and packed to travel well.</p>
         {% endif %}
         <div class="hero-actions">
-          <button class="btn-primary" id="browse">{% if theme == "christmas" %}See the Christmas menu{% else %}Browse the menu{% endif %}</button>
+          <button class="btn-primary" id="browse">{% if theme == "newyear" %}Explore New Year feasts{% else %}Browse the menu{% endif %}</button>
         </div>
         <div class="hero-facts">
           <div><b>35 min</b>average delivery</div>
@@ -346,20 +346,20 @@
           <div><b>4.6★</b>from 12k orders</div>
         </div>
       </div>
-      {% if theme == "christmas" %}
+      {% if theme == "newyear" %}
       <button class="scroll-cue" id="scroll-cue" type="button">See the menu
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
       </button>
       {% endif %}
       <div class="thali" aria-hidden="true">
         <div class="thali-plate"></div>
-        {% if theme == "christmas" %}
+        {% if theme == "newyear" %}
         <div class="thali-bowl">🍰</div>
         <div class="thali-bowl">🥘</div>
         <div class="thali-bowl">🍪</div>
         <div class="thali-bowl">🍊</div>
         <div class="thali-bowl">🍗</div>
-        <div class="thali-center">🎄</div>
+        <div class="thali-center">🎆</div>
         {% else %}
         <div class="thali-bowl">🍛</div>
         <div class="thali-bowl">🍲</div>
@@ -391,7 +391,7 @@
 
   <footer>
     <div class="wrap">
-      <div><strong>QuickBite</strong><br>{% if theme == "christmas" %}Merry Christmas from the QuickBite kitchen.{% else %}Freshly cooked, quickly delivered.{% endif %}</div>
+      <div><strong>QuickBite</strong><br>{% if theme == "newyear" %}Happy New Year from the QuickBite kitchen.{% else %}Freshly cooked, quickly delivered.{% endif %}</div>
       <div>Kitchen open 11:00 to 23:30 daily<br>Running in the <b>{{ app_env }}</b> environment</div>
     </div>
   </footer>
@@ -443,9 +443,9 @@
       "Biryani": "#F6D9A8", "Curries": "#F7C9A9", "South Indian": "#E8E2BF", "Tandoor": "#F4BFAE",
       "Rolls & Wraps": "#DCE8C4", "Pizza": "#F9D3C3", "Burgers": "#F1DDB0", "Chinese": "#F3E2B8",
       "Sushi": "#CFE3E0", "Drinks": "#FBE3A1", "Desserts": "#EBD4E0",
-      "Christmas Specials": "#F2D2CC", "Christmas Feasts": "#F6E3B4"
+      "New Year Specials": "#F2D2CC", "New Year Feasts": "#F6E3B4", "Christmas Specials": "#F2D2CC", "Christmas Feasts": "#F6E3B4"
     };
-    const CHRISTMAS = document.documentElement.dataset.theme === "christmas";
+    const NEW_YEAR = document.documentElement.dataset.theme === "newyear";
     const inr = n => "₹" + Math.round(n).toLocaleString("en-IN");
     const $ = id => document.getElementById(id);
 
@@ -525,7 +525,7 @@
         const card = document.createElement("article");
         card.className = "dish";
         card.innerHTML = `
-          <div class="plate" style="--plate:${item.category === "Christmas Specials" ? (item.id % 2 ? "#F7D3D8" : "#D6E4F7") : (PLATE[item.category] || "#F3E3B5")}">
+          <div class="plate" style="--plate:${item.category === "New Year Specials" ? (item.id % 2 ? "#F7D3D8" : "#D6E4F7") : (PLATE[item.category] || "#F3E3B5")}">
             ${item.popular ? '<span class="badge-popular">Bestseller</span>' : ""}
             ${item.original_price ? `<span class="save-badge">Save ${inr(item.original_price - item.price)}</span>` : ""}
             <span class="food" aria-hidden="true">${item.emoji}</span>
@@ -562,7 +562,7 @@
       if ($("drawer").classList.contains("open")) renderDrawer();
     }
 
-    // Christmas gift wrapping (dev only)
+    // New Year gift wrapping (dev only)
     const GIFT_WRAP_FEE = 49;
     const gift = { wrap: false, message: "" };
 
@@ -571,7 +571,7 @@
       for (const [id, q] of cart) { items += menu.find(m => m.id === id).price * q; count += q; }
       const delivery = items === 0 || items >= FREE_OVER ? 0 : DELIVERY_FEE;
       const gst = items * GST;
-      const wrap = CHRISTMAS && gift.wrap && count ? GIFT_WRAP_FEE : 0;
+      const wrap = NEW_YEAR && gift.wrap && count ? GIFT_WRAP_FEE : 0;
       return { items, count, delivery, gst, wrap, total: items + delivery + gst + wrap };
     }
 
@@ -610,7 +610,7 @@
           <label class="field"><span>Name</span><input id="f-name" autocomplete="name" required></label>
           <label class="field"><span>Phone</span><input id="f-phone" type="tel" inputmode="numeric" autocomplete="tel" placeholder="10-digit mobile number" required></label>
           <label class="field"><span>Address</span><textarea id="f-address" autocomplete="street-address" placeholder="Flat, building, street, area" required></textarea></label>
-          ${CHRISTMAS ? `<div class="gift">
+          ${NEW_YEAR ? `<div class="gift">
             <label class="gift-toggle"><input type="checkbox" id="f-gift"> 🎁 Gift-wrap this order <small>+${inr(GIFT_WRAP_FEE)}</small></label>
             <div id="gift-extra" ${gift.wrap ? "" : "hidden"}>
               <label class="field" style="margin:0"><span class="sr-only">Gift message</span>
@@ -621,7 +621,7 @@
           <div class="pay-note"><span aria-hidden="true">💵</span>Pay cash or UPI when your food arrives.</div>
         </form>`;
       $("f-name").value = saved.name; $("f-phone").value = saved.phone; $("f-address").value = saved.address;
-      if (CHRISTMAS) {
+      if (NEW_YEAR) {
         const box = $("f-gift"), msg = $("f-gift-msg");
         box.checked = gift.wrap; msg.value = gift.message; $("gift-count").textContent = `${gift.message.length} / 140`;
         box.onchange = () => { gift.wrap = box.checked; renderDrawer(); $("f-gift").focus(); };
@@ -688,7 +688,7 @@
             customer: name.value.trim(),
             address: address.value.trim(),
             items: [...cart].map(([id, quantity]) => ({ id, quantity })),
-            ...(CHRISTMAS && gift.wrap ? { gift_wrap: true, gift_message: gift.message.trim() } : {}),
+            ...(NEW_YEAR && gift.wrap ? { gift_wrap: true, gift_message: gift.message.trim() } : {}),
           }),
         });
         const data = await res.json().catch(() => ({}));
@@ -713,7 +713,7 @@
       const giftNote = $("track-gift");
       giftNote.hidden = !order.gift_wrap;
       giftNote.textContent = order.gift_wrap ? "🎁 Gift-wrapped" + (order.gift_message ? `, with your note: “${order.gift_message}”` : "") : "";
-      $("track-title").textContent = "Thanks, " + (order.customer || "there").split(" ")[0] + (CHRISTMAS ? ". Your Christmas order is in." : ". Your order is in.");
+      $("track-title").textContent = "Thanks, " + (order.customer || "there").split(" ")[0] + (NEW_YEAR ? ". Your celebration order is in." : ". Your order is in.");
       const mins = Math.max(1, Math.round((new Date(order.estimated_delivery) - Date.now()) / 60000));
       $("eta-min").textContent = mins;
       $("track").classList.add("open");
@@ -748,28 +748,31 @@
       else if ($("drawer").classList.contains("open")) closeDrawer();
     });
 
-    // Christmas countdown (local time): days/hours/minutes to 25 December, "Merry Christmas!" on the day
-    if (CHRISTMAS && $("countdown")) {
+    // Countdown is anchored to midnight in India, not the browser's time zone.
+    if (NEW_YEAR && $("countdown")) {
       const el = $("countdown");
+      const target = new Date("2027-01-01T00:00:00+05:30");
       const tick = () => {
-        const now = new Date(), y = now.getFullYear();
-        const xmas = new Date(y, 11, 25), after = new Date(y, 11, 26);
-        if (now >= xmas && now < after) { el.hidden = false; el.innerHTML = '<span class="cd-merry">Merry Christmas! 🎄</span>'; return; }
-        if (now >= after) { el.hidden = true; return; }
-        let left = Math.max(0, xmas - now);
-        const d = Math.floor(left / 864e5); left -= d * 864e5;
-        const h = Math.floor(left / 36e5); left -= h * 36e5;
-        const m = Math.floor(left / 6e4);
-        const unit = (n, one, many) => `<div class="cd-unit"><b>${String(n).padStart(2, "0")}</b><span>${n === 1 ? one : many}</span></div>`;
+        let remaining = target - Date.now();
         el.hidden = false;
-        el.setAttribute("aria-label", `${d} days, ${h} hours and ${m} minutes until Christmas`);
-        el.innerHTML = unit(d, "day", "days") + unit(h, "hour", "hours") + unit(m, "minute", "minutes") + '<span class="cd-label">until Christmas</span>';
+        if (remaining <= 0) {
+          el.innerHTML = '<span class="cd-merry">Happy New Year 2027! 🎆</span>';
+          el.setAttribute("aria-label", "Happy New Year 2027");
+          return;
+        }
+        let left = Math.floor(remaining / 1000);
+        const d = Math.floor(left / 86400); left %= 86400;
+        const h = Math.floor(left / 3600); left %= 3600;
+        const m = Math.floor(left / 60), sec = left % 60;
+        const unit = (n, label) => `<div class="cd-unit"><b>${String(n).padStart(2, "0")}</b><span>${label}</span></div>`;
+        el.setAttribute("aria-label", `${d} days, ${h} hours, ${m} minutes and ${sec} seconds until 2027`);
+        el.innerHTML = unit(d,"days") + unit(h,"hours") + unit(m,"minutes") + unit(sec,"seconds") + '<span class="cd-label">until 2027 · IST</span>';
       };
-      tick(); setInterval(tick, 30000);
+      tick(); setInterval(tick, 1000);
     }
 
-    // Christmas theme: frosted header over the picture, solid once the picture scrolls away
-    if (CHRISTMAS) {
+    // New Year theme: frosted header over the picture, solid once the picture scrolls away
+    if (NEW_YEAR) {
       const bar = document.querySelector(".topbar"), heroEl = document.querySelector(".hero");
       const onScroll = () => bar.classList.toggle("solid", scrollY > heroEl.offsetHeight - bar.offsetHeight - 40);
       addEventListener("scroll", onScroll, { passive: true }); onScroll();
@@ -783,6 +786,5 @@
     loadMenu();
   })();
   </script>
-  {% if theme == "christmas" %}<script src="{{ url_for('static', filename='sky.js') }}"></script>{% endif %}
 </body>
 </html>

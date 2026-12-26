@@ -32,7 +32,7 @@ def eligible_dishes(items, budget, diet):
     return [i for i in items if i["price"] <= budget
             and (diet == "any" or i["veg"])
             and i["category"] not in ("Drinks", "Desserts")
-            and (i["category"] != "Christmas Specials" or i["id"] in seasonal_main_ids)]
+            and (i["category"] not in ("Christmas Specials", "New Year Specials") or i["id"] in seasonal_main_ids)]
 
 
 def ask_ollama(candidates, budget, diet):

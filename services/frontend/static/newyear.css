@@ -1,0 +1,25 @@
+/* Original food artwork and subtle decorative fireworks, shared by sign-in and storefront. */
+.ny-scene{position:absolute;inset:0;overflow:hidden;pointer-events:none;background:#210908;z-index:0}
+.ny-photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center center}
+.ny-scene svg{position:absolute;width:100%;height:100%;inset:0;opacity:.82;z-index:1}
+.ny-sparkles{animation:ny-twinkle 3.8s ease-in-out infinite alternate}
+@keyframes ny-twinkle{0%{opacity:.55}100%{opacity:1}}
+.ny-scene:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(23,5,6,.72) 0%,rgba(26,7,8,.40) 38%,rgba(20,5,4,.02) 72%),linear-gradient(0deg,rgba(19,7,7,.38),transparent 48%);z-index:2}
+@media(max-width:900px){.ny-photo{object-position:68% center}.ny-scene:after{background:linear-gradient(95deg,rgba(24,6,7,.9),rgba(24,6,7,.38))}}
+@media(max-width:640px){.ny-photo{object-position:76% center}.ny-scene:after{background:linear-gradient(180deg,rgba(20,5,6,.43),rgba(20,5,6,.87) 70%,rgba(20,5,6,.72))}.ny-scene svg{opacity:.48}}
+@media(prefers-reduced-motion:reduce){.ny-sparkles{animation:none}}
+
+/* Keep the artwork greeting and food fully below the sticky header. */
+[data-theme="newyear"] .hero .ny-scene{top:var(--header-h,72px)}
+@media(max-width:640px){
+  [data-theme="newyear"] .topbar .wrap{gap:7px}
+  [data-theme="newyear"] .brand{font-size:20px;gap:6px}
+  [data-theme="newyear"] .brand-mark{width:30px;height:30px;font-size:16px}
+  [data-theme="newyear"] .ai-nav{height:36px;padding:0 10px;font-size:13px}
+  [data-theme="newyear"] .cart-btn{height:36px;padding:0 10px;gap:5px}
+  [data-theme="newyear"] .cart-btn svg{width:18px}
+  [data-theme="newyear"] .cart-count{min-width:19px;height:19px;padding:0 4px;font-size:12px}
+  [data-theme="newyear"] .hero .ny-photo{height:auto;object-fit:contain;object-position:top center}
+  [data-theme="newyear"] .hero .ny-scene:after{background:linear-gradient(180deg,transparent 0%,transparent 20%,rgba(30,8,8,.92) 38%,#210908 72%)}
+  [data-theme="newyear"] .hero .wrap{padding-top:54vw;padding-bottom:105px}
+}

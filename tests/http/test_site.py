@@ -66,7 +66,7 @@ def test_config_reports_environment(signed_in, env):
     assert r.status == 200 and r.json()["environment"] == env
 
 
-# ---------- dev only: sign-in and Christmas ----------
+# ---------- dev only: sign-in and New Year ----------
 @pytest.mark.only_env("dev")
 def test_dev_requires_sign_in(client):
     r = client.get("frontend", "/")
@@ -98,39 +98,39 @@ def test_dev_sign_in_is_remembered(client):
 
 
 @pytest.mark.only_env("dev")
-def test_dev_christmas_store(signed_in):
+def test_dev_newyear_store(signed_in):
     html = signed_in.get("frontend", "/").text
-    assert 'data-theme="christmas"' in html
+    assert 'data-theme="newyear"' in html
     assert 'id="countdown"' in html
 
 
 @pytest.mark.only_env("dev")
-def test_dev_christmas_feasts(menu):
-    feasts = [i for i in menu["items"] if i["category"] == "Christmas Feasts"]
-    assert feasts, "no Christmas Feasts on the dev menu"
+def test_dev_newyear_feasts(menu):
+    feasts = [i for i in menu["items"] if i["category"] == "New Year Feasts"]
+    assert feasts, "no New Year Feasts on the dev menu"
     for f in feasts:
         assert f["original_price"] > f["price"] and f["includes"]
 
 
 @pytest.mark.only_env("dev")
 def test_dev_gift_wrapped_order(client, menu):
-    feast = next(i for i in menu["items"] if i["category"] == "Christmas Feasts")
+    feast = next(i for i in menu["items"] if i["category"] == "New Year Feasts")
     r = client.post("order", "/api/orders", json_body={
         "customer": "QA Tester", "address": "QA Lane 1", "items": [{"id": feast["id"]}],
-        "gift_wrap": True, "gift_message": "Merry Christmas from QA",
+        "gift_wrap": True, "gift_message": "Happy New Year from QA",
     })
-    assert r.status == 201 and r.json()["gift_message"] == "Merry Christmas from QA"
+    assert r.status == 201 and r.json()["gift_message"] == "Happy New Year from QA"
 
 
-# ---------- acc and prod: open site, no Christmas ----------
+# ---------- acc and prod: open site, no New Year ----------
 @pytest.mark.only_env("acc", "prod")
 def test_open_without_sign_in(client):
     assert client.get("frontend", "/").status == 200
 
 
 @pytest.mark.only_env("acc", "prod")
-def test_no_christmas(client, menu):
+def test_no_newyear(client, menu):
     html = client.get("frontend", "/").text
     assert 'data-theme="default"' in html
     assert 'id="countdown"' not in html
-    assert not any(i["category"].startswith("Christmas") for i in menu["items"])
+    assert not any(i["category"].startswith("New Year") for i in menu["items"])
