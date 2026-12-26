@@ -11,8 +11,10 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 REPO_URL="${1:-$(git -C "$ROOT" remote get-url origin 2>/dev/null || true)}"
-REVISION="${2:-$(git -C "$ROOT" branch --show-current 2>/dev/null || echo main)}"
-REVISION="${REVISION:-main}"
+# Each environment has a separate Git revision.
+REVISION="${2:-main}"
+DEV_REVISION="${DEV_REVISION:-dev}"
+PREPROD_REVISION="${PREPROD_REVISION:-preprod}"
 HOSTNAME_ARGO="argocd.food-delivery.local"
 
 step() { printf '\n\033[1;34m==> %s\033[0m\n' "$*"; }
@@ -23,7 +25,7 @@ fail() { printf '\033[0;31m    ✗ %s\033[0m\n' "$*"; exit 1; }
 # Argo CD reads the repo over HTTPS; turn an SSH remote (git@github.com:org/repo.git) into HTTPS
 if [[ "$REPO_URL" =~ ^git@([^:]+):(.+)$ ]]; then REPO_URL="https://${BASH_REMATCH[1]}/${BASH_REMATCH[2]}"; fi
 [[ "$REPO_URL" == *.git ]] || REPO_URL="${REPO_URL}.git"
-export REPO_URL REVISION
+export REPO_URL REVISION DEV_REVISION PREPROD_REVISION
 
 step "Checking prerequisites"
 kubectl config use-context kind-food-delivery >/dev/null 2>&1 || fail "kind cluster 'food-delivery' not found. Run ./scripts/setup-cluster.sh first."
@@ -35,7 +37,7 @@ if ! command -v helm >/dev/null 2>&1; then
   brew install helm
 fi
 ok "helm $(helm version --short)"
-ok "repo: $REPO_URL  (branch: $REVISION)"
+ok "repo: $REPO_URL (dev: $DEV_REVISION, acceptance: $PREPROD_REVISION, prod: $REVISION)"
 
 step "Installing Argo CD with Helm"
 helm repo add argo https://argoproj.github.io/argo-helm >/dev/null 2>&1 || true
@@ -58,7 +60,7 @@ if [ -n "${GITHUB_TOKEN:-}" ]; then
 fi
 
 step "Creating the food-delivery project and apps"
-render() { sed -e "s|\${REPO_URL}|$REPO_URL|g" -e "s|\${REVISION}|$REVISION|g" "$1"; }
+render() { sed -e "s|\${REPO_URL}|$REPO_URL|g" -e "s|\${REVISION}|$REVISION|g" -e "s|\${DEV_REVISION}|$DEV_REVISION|g" -e "s|\${PREPROD_REVISION}|$PREPROD_REVISION|g" "$1"; }
 render "$ROOT/argocd/project.yaml" | kubectl apply -f -
 render "$ROOT/argocd/applicationset.yaml" | kubectl apply -f -
 ok "Apps: food-delivery-dev (auto), food-delivery-acc (auto), food-delivery-prod (manual sync)"

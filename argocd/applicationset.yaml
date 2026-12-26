@@ -12,10 +12,13 @@ spec:
     - list:
         elements:
           - env: dev
+            revision: ${DEV_REVISION}
             autoSync: "true"
           - env: acc
+            revision: ${PREPROD_REVISION}
             autoSync: "true"
           - env: prod
+            revision: ${REVISION}
             autoSync: "false"
   template:
     metadata:
@@ -27,7 +30,7 @@ spec:
       project: food-delivery
       source:
         repoURL: ${REPO_URL}
-        targetRevision: ${REVISION}
+        targetRevision: '{{.revision}}'
         path: "k8s/environments/{{.env}}"
       destination:
         server: https://kubernetes.default.svc

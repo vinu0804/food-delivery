@@ -53,3 +53,8 @@ def test_actual_dev_menu_filters_drinks_and_seasonal_sweets(ai, load_service):
     dishes = ai.eligible_dishes(menu, 200, "veg")
     assert {i["id"] for i in dishes} == {3, 4, 6, 9}
     assert all(i["veg"] and i["price"] <= 200 for i in dishes)
+
+def test_back_to_dev_home(ai):
+    page = ai.app.test_client().get("/ai").get_data(as_text=True)
+    assert 'id="back-home"' in page
+    assert 'href="http://dev.food-delivery.local/"' in page

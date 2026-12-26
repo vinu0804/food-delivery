@@ -102,3 +102,11 @@ def test_sign_in_cookie_works_over_plain_http_by_default(load_service, env):
 def test_sign_in_cookie_is_https_only_when_enabled(load_service):
     client = load_service("frontend", APP_ENV="prod", LOGIN_REQUIRED="true", SESSION_COOKIE_SECURE="true").app.test_client()
     assert "Secure" in sign_in(client).headers.get("Set-Cookie", "")
+
+def test_ai_navigation_is_dev_only(load_service):
+    dev_app = load_service("frontend", APP_ENV="dev", LOGIN_REQUIRED="false").app
+    page = dev_app.test_client().get("/").get_data(as_text=True)
+    assert 'id="ask-ai" href="/ai"' in page
+    for env in ("acc", "prod"):
+        app = load_service("frontend", APP_ENV=env, LOGIN_REQUIRED="false").app
+        assert 'id="ask-ai"' not in app.test_client().get("/").get_data(as_text=True)
