@@ -12,7 +12,7 @@ kubectl --context kind-food-delivery -n food-delivery-dev rollout status deploym
 kubectl --context kind-food-delivery -n food-delivery-dev port-forward --address 127.0.0.1 svc/quickbite-ai-preview 8181:80
 ```
 
-Open http://127.0.0.1:8181/ai. The temporary port-forward keeps inference accessible only on the Mac, not the existing ingress or LAN. Stop it with Ctrl+C.
+Open http://127.0.0.1:8181/ai. The temporary port-forward is a localhost-only fallback. Stop it with Ctrl+C.
 
 ```sh
 curl -s http://127.0.0.1:8181/ai/recommend -H 'Content-Type: application/json' -d '{"budget":200,"diet":"veg"}'
@@ -23,3 +23,21 @@ The service filters the catalogue before inference, requests a JSON item ID, and
 Unit tests: `.venv/bin/python -m pytest tests/unit/test_ai_assistant.py`.
 
 To remove just the preview: `kubectl --context kind-food-delivery -n food-delivery-dev delete -k k8s/dev-ai-preview`.
+
+## Branch-backed dev URL (Argo CD)
+
+Push the AI-only `dev` branch to the existing Git repository, then create the
+separate Argo CD application once:
+
+```sh
+kubectl --context kind-food-delivery -n argocd apply -f argocd/ai-preview-application.yaml
+kubectl --context kind-food-delivery -n argocd get application food-delivery-ai-dev
+```
+
+Open http://dev.food-delivery.local/ai using the existing local hostname mapping.
+The AI application tracks `dev`, not `main`; the original storefront and
+acc/prod applications keep their existing revisions and promotion workflow.
+This local kind preview uses a preloaded image; rebuild and load a new uniquely
+tagged image and commit its tag to the dev manifest for future code changes.
+Ollama stays local on the Mac. No cloud inference or external registry upload is
+needed for this preview.

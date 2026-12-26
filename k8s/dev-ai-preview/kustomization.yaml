@@ -4,3 +4,4 @@ namespace: food-delivery-dev
 resources:
   - deployment.yaml
   - service.yaml
+  - ingress.yaml

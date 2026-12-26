@@ -1,0 +1,21 @@
+# Dev-only AI app; original ApplicationSet and promotion flow stay independent.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: food-delivery-ai-dev
+  namespace: argocd
+spec:
+  project: food-delivery
+  source:
+    repoURL: https://github.com/vinu0804/food-delivery.git
+    targetRevision: dev
+    path: k8s/dev-ai-preview
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: food-delivery-dev
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
