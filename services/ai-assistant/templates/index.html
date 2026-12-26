@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QuickBite | Local AI Menu Assistant</title>
+<style>
+:root{color-scheme:light;--navy:#18273e;--gold:#f2c14e;--paper:#f0f3f7;--ink:#263448;--line:#d6dce5}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--ink)}
+header{background:var(--navy);color:white;padding:18px 24px}header .inner{max-width:850px;margin:auto;display:flex;justify-content:space-between;align-items:center;gap:12px}
+.brand{font-size:23px;font-weight:800}.badge{background:#2a7f62;border-radius:20px;padding:3px 10px;font-size:12px;font-weight:700}
+main{max-width:850px;padding:36px 20px;margin:auto}.hero h1{font-size:clamp(32px,5.5vw,48px);line-height:1.1;letter-spacing:-.03em;margin:8px 0 12px}
+.eyebrow{color:#97691c;font-weight:800;text-transform:uppercase;font-size:12px;letter-spacing:.13em}.muted{color:#5e6a7b}
+.panel{background:white;border:1px solid var(--line);border-radius:19px;padding:24px;margin-top:22px;box-shadow:0 8px 26px #18273e0d}
+form{display:grid;grid-template-columns:1fr 1fr;gap:16px}label{display:block;font-weight:650;font-size:14px}input,select,button{font:inherit;width:100%;padding:10px 13px;border:1px solid #b8c3d1;border-radius:10px;background:white}
+button{grid-column:1/-1;background:var(--navy);color:white;border:0;font-weight:750;cursor:pointer;padding:14px}button:disabled{opacity:.6;cursor:wait}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+#result{min-height:70px}.dish{display:flex;gap:16px;align-items:flex-start}.emoji{font-size:42px;background:#f6e5b4;border-radius:16px;width:74px;min-width:74px;height:74px;display:grid;place-items:center}
+h2{margin:0 0 8px}.price{font-size:24px;font-weight:800;color:#246344}.trace{font-size:13px;background:#e8edf2;padding:12px;border-radius:10px;margin-top:16px}
+.flow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:13px}.step{padding:6px 10px;border-radius:8px;background:#edf1f6;font-weight:650}
+a{color:#1a4f85}footer{font-size:13px;color:#657183;margin:22px 0}
+@media(max-width:560px){form{grid-template-columns:1fr}.panel{padding:18px}}
+</style>
+</head>
+<body>
+<header><div class="inner"><span class="brand">🍴 QuickBite AI</span><span class="badge">DEV PREVIEW</span></div></header>
+<main>
+<section class="hero"><div class="eyebrow">Local AI · {{ model }}</div><h1>What should I order today?</h1>
+<p class="muted">Choose your budget and food preference. The AI selects one dish from the live QuickBite development menu. Prices and dietary preferences are checked against the catalogue.</p></section>
+<section class="panel"><form id="recommend">
+<label>Maximum dish price (₹)<input id="budget" type="number" min="1" max="5000" step="1" value="200" required></label>
+<label>Food preference<select id="diet"><option value="veg">Vegetarian only</option><option value="any">Any meal</option></select></label>
+<button id="submit" type="submit">✨ Ask QuickBite AI</button>
+</form><small class="muted">Budget is the listed dish price, excluding delivery and taxes.</small></section>
+<section class="panel" aria-live="polite"><h2>Recommendation</h2><div id="result" class="muted">Your recommendation will appear here.</div></section>
+<section class="panel"><h2>How it works</h2><div class="flow"><span class="step">Browser</span> → <span class="step">AI assistant pod</span> → <span class="step">Dev menu-service</span> → <span class="step">Ollama on Mac</span> → <span class="step">Validate &amp; return</span></div>
+<p class="muted">No cloud AI API, customer details, or orders are involved.</p></section>
+<footer>Independent local prototype in the QuickBite dev namespace. <a href="http://dev.food-delivery.local">Return to the dev store</a></footer>
+</main>
+<script>
+const byId=id=>document.getElementById(id);
+const money=n=>"₹"+Number(n).toLocaleString("en-IN");
+const make=(tag,text,cls)=>{const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;return e;};
+byId("recommend").addEventListener("submit",async e=>{
+ e.preventDefault();const button=byId("submit"),result=byId("result");button.disabled=true;result.textContent="Checking the live menu and asking Ollama...";
+ try{
+  const res=await fetch("/ai/recommend",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({budget:Number(byId("budget").value),diet:byId("diet").value})});
+  const body=await res.json();if(!res.ok)throw Error(body.error||"Request failed");
+  const d=body.dish;result.replaceChildren();const row=make("div","","dish"),detail=make("div","");
+  row.append(make("div",d.emoji,"emoji"),detail);
+  detail.append(make("h2",d.name),make("div",money(d.price),"price"),make("div",d.description),make("p",(d.veg?"Vegetarian":"Non-vegetarian")+" · "+d.rating+" stars · "+d.prep_minutes+" min prep","muted"));
+  result.append(row,make("div","Model: "+body.model+" · "+body.eligible_count+" eligible dishes · "+body.latency_seconds+" s · "+body.generated_tokens+" generated tokens"+(body.tokens_per_second?" · "+body.tokens_per_second+" tokens/s":""),"trace"));
+ }catch(err){result.textContent=err.message;}finally{button.disabled=false;}
+});
+</script>
+</body></html>
